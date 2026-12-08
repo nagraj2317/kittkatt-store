@@ -1,11 +1,9 @@
 package com.sachin.dailynote
 
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
 import android.widget.BaseAdapter
 import android.widget.EditText
 import android.widget.ListView
@@ -41,18 +39,27 @@ class ArchiveActivity : AppCompatActivity() {
 
         list.setOnItemClickListener { _, _, pos, _ ->
             val e = items[pos]
-            try {
-                val f = PdfMaker.make(this, e)
-                val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", f)
-                val i = Intent(Intent.ACTION_SEND).apply {
-                    type = "application/pdf"
-                    putExtra(Intent.EXTRA_STREAM, uri)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                startActivity(Intent.createChooser(i, T.s(prefs.lang, "share")))
-            } catch (ex: Exception) {
-                // ignore
+            startActivity(Intent(this, MainActivity::class.java).putExtra("edit_date", e.date))
+        }
+
+        list.setOnItemLongClickListener { _, _, pos, _ ->
+            share(items[pos])
+            true
+        }
+    }
+
+    private fun share(e: Entry) {
+        try {
+            val f = PdfMaker.make(this, e)
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", f)
+            val i = Intent(Intent.ACTION_SEND).apply {
+                type = "application/pdf"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
+            startActivity(Intent.createChooser(i, T.s(prefs.lang, "share")))
+        } catch (ex: Exception) {
+            // ignore
         }
     }
 
@@ -70,8 +77,7 @@ class ArchiveActivity : AppCompatActivity() {
             val v = convertView ?: layoutInflater.inflate(R.layout.item_note, parent, false)
             val e = items[position]
             v.findViewById<TextView>(R.id.rowDate).text = e.date
-            v.findViewById<TextView>(R.id.rowText).text =
-                if (e.main.isBlank()) "-" else e.main
+            v.findViewById<TextView>(R.id.rowText).text = if (e.main.isBlank()) "—" else e.main
             return v
         }
     }

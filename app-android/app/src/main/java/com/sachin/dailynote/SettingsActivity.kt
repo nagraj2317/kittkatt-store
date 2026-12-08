@@ -1,12 +1,14 @@
 package com.sachin.dailynote
 
 import android.app.TimePickerDialog
+import android.content.Intent
 import android.os.Bundle
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.Spinner
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 
 class SettingsActivity : AppCompatActivity() {
@@ -43,6 +45,15 @@ class SettingsActivity : AppCompatActivity() {
             arrayOf("Morning Post", "Grid Notebook", "Ledger")
         )
         sp.setSelection(prefs.template)
+
+        findViewById<Button>(R.id.btnPerm).setOnClickListener {
+            startActivity(Intent(this, PermissionsActivity::class.java))
+        }
+
+        findViewById<Button>(R.id.btnTest).setOnClickListener {
+            AlarmScheduler.scheduleIn(this, 0)
+            Toast.makeText(this, "Alarm in 10 seconds. Lock the screen now.", Toast.LENGTH_LONG).show()
+        }
 
         findViewById<Button>(R.id.btnSave).setOnClickListener {
             val idx = rg.checkedRadioButtonId - 2000

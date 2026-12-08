@@ -7,8 +7,11 @@ import android.os.Build
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
+import android.view.Gravity
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -26,10 +29,13 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private val keys = arrayOf("q_main", "q_idea", "q_joke", "q_extra")
     private val answers = arrayOf("", "", "", "")
     private var step = 0
+    private var editDate: String? = null
 
-    private lateinit var stepTitle: TextView
-    private lateinit var answer: EditText
-    private lateinit var summary: TextView
+    private lateinit var tvDate: TextView
+    private lateinit var tvStep: TextView
+    private lateinit var etAnswer: EditText
+    private lateinit var tvSummary: TextView
+    private lateinit var dots: LinearLayout
     private lateinit var btnNext: Button
     private lateinit var btnBack: Button
     private lateinit var btnSkip: Button
@@ -47,21 +53,33 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             return
         }
 
-        stepTitle = findViewById(R.id.stepTitle)
-        answer = findViewById(R.id.answer)
-        summary = findViewById(R.id.summary)
+        tvDate = findViewById(R.id.tvDate)
+        tvStep = findViewById(R.id.tvStep)
+        etAnswer = findViewById(R.id.etAnswer)
+        tvSummary = findViewById(R.id.tvSummary)
+        dots = findViewById(R.id.dots)
         btnNext = findViewById(R.id.btnNext)
         btnBack = findViewById(R.id.btnBack)
         btnSkip = findViewById(R.id.btnSkip)
+
+        editDate = intent.getStringExtra("edit_date")
+        if (editDate != null) {
+            db.byDate(editDate!!)?.let { e ->
+                answers[0] = e.main; answers[1] = e.idea
+                answers[2] = e.joke; answers[3] = e.extra
+            }
+        }
+
+        tvDate.text = SimpleDateFormat("d MMMM", Locale.ENGLISH).format(Date())
 
         tts = TextToSpeech(this, this)
 
         findViewById<Button>(R.id.btnMic).setOnClickListener { listen() }
         findViewById<Button>(R.id.btnSpeak).setOnClickListener { speak() }
-        findViewById<Button>(R.id.btnArchive).setOnClickListener {
+        findViewById<TextView>(R.id.navNotes).setOnClickListener {
             startActivity(Intent(this, ArchiveActivity::class.java))
         }
-        findViewById<Button>(R.id.btnSettings).setOnClickListener {
+        findViewById<TextView>(R.id.navSettings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
 
@@ -73,7 +91,21 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         askNotificationPermission()
         AlarmScheduler.schedule(this)
+        buildDots()
         render()
+    }
+
+    private fun buildDots() {
+        dots.removeAllViews()
+        for (i in 0 until 5) {
+            val v = View(this)
+            val size = (8 * resources.displayMetrics.density).toInt()
+            val lp = LinearLayout.LayoutParams(size, size)
+            lp.marginEnd = (6 * resources.displayMetrics.density).toInt()
+            v.layoutParams = lp
+            v.setBackgroundResource(if (i <= step) R.drawable.bg_dot_on else R.drawable.bg_dot_off)
+            dots.addView(v)
+        }
     }
 
     private fun askNotificationPermission() {
@@ -85,19 +117,20 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun render() {
+        buildDots()
         val lang = prefs.lang
         if (step < 4) {
-            stepTitle.text = T.s(lang, keys[step])
-            answer.visibility = EditText.VISIBLE
-            answer.setText(answers[step])
-            summary.visibility = TextView.GONE
+            tvStep.text = T.s(lang, keys[step])
+            etAnswer.visibility = EditText.VISIBLE
+            etAnswer.setText(answers[step])
+            tvSummary.visibility = TextView.GONE
             btnSkip.visibility = if (step == 0) Button.INVISIBLE else Button.VISIBLE
-            btnNext.text = T.s(lang, "next")
             btnBack.visibility = if (step == 0) Button.INVISIBLE else Button.VISIBLE
+            btnNext.text = T.s(lang, "next")
         } else {
-            stepTitle.text = T.s(lang, "review")
-            answer.visibility = EditText.GONE
-            summary.visibility = TextView.VISIBLE
+            tvStep.text = T.s(lang, "review")
+            etAnswer.visibility = EditText.GONE
+            tvSummary.visibility = TextView.VISIBLE
             btnSkip.visibility = Button.INVISIBLE
             btnBack.visibility = Button.VISIBLE
             btnNext.text = T.s(lang, "save")
@@ -105,15 +138,15 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             val sb = StringBuilder()
             for (i in 0 until 4) {
                 sb.append(T.s(lang, keys[i])).append("\n")
-                sb.append(if (answers[i].isBlank()) "-" else answers[i]).append("\n\n")
+                sb.append(if (answers[i].isBlank()) "—" else answers[i]).append("\n\n")
             }
-            summary.text = sb.toString()
+            tvSummary.text = sb.toString()
         }
     }
 
     private fun next() {
         if (step < 4) {
-            answers[step] = answer.text.toString().trim()
+            answers[step] = etAnswer.text.toString().trim()
             step++
             render()
             return
@@ -122,20 +155,17 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun saveEntry() {
-        val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        val e = Entry(
-            0, date, prefs.lang,
-            answers[0], answers[1], answers[2], answers[3],
-            prefs.template
-        )
+        val date = editDate ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val e = Entry(0, date, prefs.lang, answers[0], answers[1], answers[2], answers[3], prefs.template)
         db.save(e)
         val saved = db.byDate(date) ?: e
         try {
-            val f = PdfMaker.make(this, saved)
-            Toast.makeText(this, T.s(prefs.lang, "saved") + "\n" + f.name, Toast.LENGTH_LONG).show()
+            PdfMaker.make(this, saved)
+            Toast.makeText(this, T.s(prefs.lang, "saved"), Toast.LENGTH_LONG).show()
         } catch (ex: Exception) {
-            Toast.makeText(this, "Saved. PDF failed: " + ex.message, Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Saved, PDF failed", Toast.LENGTH_LONG).show()
         }
+        editDate = null
         step = 0
         answers.fill("")
         render()
@@ -145,7 +175,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, T.locale(prefs.lang))
-            putExtra(RecognizerIntent.EXTRA_PROMPT, stepTitle.text)
+            putExtra(RecognizerIntent.EXTRA_PROMPT, tvStep.text)
         }
         try {
             startActivityForResult(i, 11)
@@ -155,7 +185,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun speak() {
-        val text = if (step < 4) answer.text.toString() else summary.text.toString()
+        val text = if (step < 4) etAnswer.text.toString() else tvSummary.text.toString()
         if (text.isBlank()) return
         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "note")
     }
@@ -163,17 +193,17 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == 11 && resultCode == RESULT_OK) {
-            val list = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-            val said = list?.firstOrNull() ?: ""
-            val cur = answer.text.toString()
-            answer.setText(if (cur.isBlank()) said else "$cur $said")
-            answer.setSelection(answer.text.length)
+            val said = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() ?: ""
+            val cur = etAnswer.text.toString()
+            etAnswer.setText(if (cur.isBlank()) said else "$cur $said")
+            etAnswer.setSelection(etAnswer.text.length)
         }
     }
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
-            tts?.language = Locale(T.locale(prefs.lang).substringBefore("-"), T.locale(prefs.lang).substringAfter("-"))
+            val tag = T.locale(prefs.lang)
+            tts?.language = Locale(tag.substringBefore("-"), tag.substringAfter("-"))
         }
     }
 

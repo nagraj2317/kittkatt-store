@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#FFF6F2</color>
+    <color name="card">#FFFFFF</color>
+    <color name="rose">#E2557B</color>
+    <color name="rose_soft">#FFE3EA</color>
+    <color name="gold">#D4AF37</color>
+    <color name="ink">#241B22</color>
+    <color name="muted">#8A7F86</color>
+    <color name="line">#F5DDE3</color>
+</resources>
