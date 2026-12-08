@@ -42,7 +42,7 @@ class SettingsActivity : AppCompatActivity() {
         val sp = findViewById<Spinner>(R.id.tplSpinner)
         sp.adapter = ArrayAdapter(
             this, android.R.layout.simple_spinner_dropdown_item,
-            arrayOf("Morning Post", "Grid Notebook", "Ledger")
+            Presets.list.map { it.name }.toTypedArray()
         )
         sp.setSelection(prefs.template)
 

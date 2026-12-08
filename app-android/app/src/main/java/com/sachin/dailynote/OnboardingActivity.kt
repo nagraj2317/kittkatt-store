@@ -46,7 +46,7 @@ class OnboardingActivity : AppCompatActivity() {
         val sp = findViewById<Spinner>(R.id.tplSpinner)
         sp.adapter = ArrayAdapter(
             this, android.R.layout.simple_spinner_dropdown_item,
-            arrayOf("Morning Post", "Grid Notebook", "Ledger")
+            Presets.list.map { it.name }.toTypedArray()
         )
 
         findViewById<Button>(R.id.btnStart).setOnClickListener {

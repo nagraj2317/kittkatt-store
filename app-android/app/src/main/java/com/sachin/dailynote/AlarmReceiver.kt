@@ -16,14 +16,14 @@ class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val p = Prefs(ctx)
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val chId = "daily_note_alarm"
+        val chId = "daily_note_alarm_v2"
 
         if (Build.VERSION.SDK_INT >= 26) {
             val ch = NotificationChannel(chId, "Daily note", NotificationManager.IMPORTANCE_HIGH)
             ch.description = "Daily reminder to write your note"
             ch.lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
             ch.setSound(
-                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+                android.net.Uri.parse("android.resource://" + ctx.packageName + "/" + R.raw.note_chime),
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ALARM)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -50,6 +50,7 @@ class AlarmReceiver : BroadcastReceiver() {
 
         val n = NotificationCompat.Builder(ctx, chId)
             .setSmallIcon(android.R.drawable.ic_menu_edit)
+            .setSound(android.net.Uri.parse("android.resource://" + ctx.packageName + "/" + R.raw.note_chime))
             .setContentTitle(T.s(p.lang, "q_main"))
             .setContentText(T.s(p.lang, "onboard_time"))
             .setPriority(NotificationCompat.PRIORITY_MAX)

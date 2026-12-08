@@ -14,6 +14,10 @@ class ReminderActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_reminder)
         val prefs = Prefs(this)
+        window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.88).toInt(),
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+        )
 
         findViewById<TextView>(R.id.rTitle).text = T.s(prefs.lang, "q_main")
 

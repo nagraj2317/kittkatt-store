@@ -13,58 +13,52 @@ import java.util.Locale
 
 object PdfMaker {
 
+    private const val W = 420
+    private const val H = 595
+    private const val M = 30f
+
     fun demo(template: Int): Entry = Entry(
         0, "2026-12-08", "gu",
         "આજે એપનું પહેલું સ્ક્રીન બન્યું. બટન દબાવતાં પોપઅપ ખૂલે છે.",
-        "એક નાનું પોપઅપ જે 3 સેમીના કાર્ડ જેવું દેખાય.",
+        "એક નાનું કાર્ડ જે 3 સેમી જેવું લાગે, આખી સ્ક્રીન નહીં.",
         "ભાઈએ કહ્યું કે ટેમ્પલેટ પહેલા આખું જોવું જોઈએ.",
         "કાલે પ્રિન્ટ કરીને ચેક કરવું છે.",
         template
     )
 
-    private const val W = 420
-    private const val H = 595
-    private const val M = 30f
-
     fun make(ctx: Context, e: Entry): File {
         val doc = PdfDocument()
         val page = doc.startPage(PdfDocument.PageInfo.Builder(W, H, 1).create())
-        val c: Canvas = page.canvas
-        when (e.template) {
-            1 -> notebook(c, e)
-            2 -> ledger(c, e)
-            else -> morningPost(c, e)
-        }
+        draw(page.canvas, e)
         doc.finishPage(page)
         val dir = File(ctx.getExternalFilesDir(null), "notes")
         if (!dir.exists()) dir.mkdirs()
-        val f = File(dir, "DailyNote_${e.date}.pdf")
+        val f = File(dir, "DailyNote_${e.date}_${e.template}.pdf")
         f.outputStream().use { doc.writeTo(it) }
         doc.close()
         return f
     }
 
-    private fun p(size: Float, color: Int, bold: Boolean = false, mono: Boolean = false): Paint =
+    private fun paint(size: Float, color: Int, font: String, bold: Boolean = false): Paint =
         Paint().apply {
             isAntiAlias = true
             this.color = color
             textSize = size
-            typeface = when {
-                mono -> Typeface.MONOSPACE
-                bold -> Typeface.create(Typeface.SERIF, Typeface.BOLD)
-                else -> Typeface.create(Typeface.SERIF, Typeface.NORMAL)
+            typeface = when (font) {
+                "mono" -> Typeface.create(Typeface.MONOSPACE, if (bold) Typeface.BOLD else Typeface.NORMAL)
+                "sans" -> Typeface.create(Typeface.SANS_SERIF, if (bold) Typeface.BOLD else Typeface.NORMAL)
+                else -> Typeface.create(Typeface.SERIF, if (bold) Typeface.BOLD else Typeface.NORMAL)
             }
         }
 
-    private fun wrap(text: String, paint: Paint, maxW: Float): List<String> {
+    private fun wrap(text: String, p: Paint, maxW: Float): List<String> {
         if (text.isBlank()) return emptyList()
         val out = ArrayList<String>()
         for (para in text.split("\n")) {
             var line = ""
             for (w in para.split(" ")) {
                 val t = if (line.isEmpty()) w else "$line $w"
-                if (paint.measureText(t) <= maxW || line.isEmpty()) line = t
-                else { out.add(line); line = w }
+                if (p.measureText(t) <= maxW || line.isEmpty()) line = t else { out.add(line); line = w }
             }
             if (line.isNotEmpty()) out.add(line)
         }
@@ -73,69 +67,117 @@ object PdfMaker {
 
     private fun pretty(date: String): String = try {
         val inF = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val outF = SimpleDateFormat("d MMMM yyyy", Locale.ENGLISH)
-        outF.format(inF.parse(date) ?: Date())
+        SimpleDateFormat("d MMMM yyyy", Locale.ENGLISH).format(inF.parse(date) ?: Date())
     } catch (ex: Exception) { date }
 
     private fun sections(e: Entry): List<Pair<String, String>> {
-        val list = ArrayList<Pair<String, String>>()
-        if (e.main.isNotBlank()) list.add("MAIN" to e.main)
-        if (e.idea.isNotBlank()) list.add("IDEA" to e.idea)
-        if (e.joke.isNotBlank()) list.add("FUNNY" to e.joke)
-        if (e.extra.isNotBlank()) list.add("ALSO" to e.extra)
-        return list
+        val l = ArrayList<Pair<String, String>>()
+        if (e.main.isNotBlank()) l.add("MAIN" to e.main)
+        if (e.idea.isNotBlank()) l.add("IDEA" to e.idea)
+        if (e.joke.isNotBlank()) l.add("FUNNY" to e.joke)
+        if (e.extra.isNotBlank()) l.add("ALSO" to e.extra)
+        return l
     }
 
-    private fun morningPost(c: Canvas, e: Entry) {
-        c.drawColor(Color.WHITE)
-        c.drawRect(0f, 0f, W.toFloat(), 92f, Paint().apply { color = Color.parseColor("#18140F") })
-        val title = p(30f, Color.WHITE, bold = true)
-        c.drawText("DAILY NOTE", M, 46f, title)
-        c.drawText(pretty(e.date), M, 76f, p(14f, Color.parseColor("#E0A32E")))
+    private fun draw(c: Canvas, e: Entry) {
+        val idx = if (e.template in Presets.list.indices) e.template else 0
+        val pr = Presets.list[idx]
+        val bg = Color.parseColor(pr.bg)
+        val ink = Color.parseColor(pr.ink)
+        val accent = Color.parseColor(pr.accent)
+        c.drawColor(bg)
 
-        var y = 130f
-        val head = p(11f, Color.parseColor("#B45309"), bold = true)
-        val body = p(13f, Color.parseColor("#1F2937"))
+        decor(c, pr.decor, accent, bg)
+
+        var top = M + 24f
+        when (pr.header) {
+            "band" -> {
+                c.drawRect(0f, 0f, W.toFloat(), 84f, Paint().apply { color = accent })
+                c.drawText("DAILY NOTE", M, 40f, paint(24f, bg, pr.font, true))
+                c.drawText(pretty(e.date), M, 64f, paint(12f, bg, pr.font))
+            }
+            "big" -> {
+                c.drawText(pretty(e.date), M, 70f, paint(28f, ink, pr.font, true))
+                c.drawRect(M, 82f, W - M, 84f, Paint().apply { color = accent })
+                top = 116f
+            }
+            "topline" -> {
+                c.drawRect(M, M, W - M, M + 4f, Paint().apply { color = accent })
+                c.drawText(pretty(e.date), M, M + 34f, paint(18f, ink, pr.font, true))
+                top = M + 56f
+            }
+            "ribbon" -> {
+                c.drawRect(M, M, W - M, M + 46f, Paint().apply { color = accent })
+                c.drawText(pretty(e.date), M + 12f, M + 30f, paint(16f, bg, pr.font, true))
+                top = M + 72f
+            }
+            "stub" -> {
+                c.drawRect(M, M, W - M, M + 40f, Paint().apply { color = accent })
+                c.drawText("No. ${e.date.replace("-", "")}", M + 10f, M + 26f, paint(13f, bg, "mono", true))
+                c.drawText(pretty(e.date), M, M + 64f, paint(16f, ink, pr.font, true))
+                top = M + 84f
+            }
+            "side" -> {
+                c.drawRect(0f, 0f, 12f, H.toFloat(), Paint().apply { color = accent })
+                c.drawText(pretty(e.date), M + 8f, M + 18f, paint(18f, ink, pr.font, true))
+                top = M + 48f
+            }
+            "frame" -> {
+                val f = Paint().apply { color = accent; style = Paint.Style.STROKE; strokeWidth = 2.5f }
+                c.drawRect(14f, 14f, W - 14f, H - 14f, f)
+                c.drawText(pretty(e.date), M, M + 20f, paint(18f, ink, pr.font, true))
+                top = M + 50f
+            }
+            else -> {
+                c.drawText(pretty(e.date), M, M + 18f, paint(17f, ink, pr.font, true))
+                c.drawRect(M, M + 28f, M + 46f, M + 31f, Paint().apply { color = accent })
+                top = M + 52f
+            }
+        }
+
+        var y = top
+        val head = paint(10f, accent, pr.font, true)
+        val body = paint(12.5f, ink, pr.font)
         for ((k, v) in sections(e)) {
-            c.drawText(k, M, y, head); y += 18f
-            for (line in wrap(v, body, W - 2 * M)) { c.drawText(line, M, y, body); y += 18f }
-            y += 12f
             if (y > H - 60) break
-        }
-        c.drawText("made with Daily Note", M, H - 24f, p(9f, Color.parseColor("#9CA3AF")))
-    }
-
-    private fun notebook(c: Canvas, e: Entry) {
-        c.drawColor(Color.parseColor("#FFFDF7"))
-        val linePaint = Paint().apply { color = Color.parseColor("#E5E7EB"); strokeWidth = 0.7f }
-        var yy = 60f
-        while (yy < H) { c.drawLine(M, yy, W - M, yy, linePaint); yy += 22f }
-        c.drawLine(70f, 40f, 70f, H - 30f, Paint().apply { color = Color.parseColor("#F3C1C1"); strokeWidth = 1f })
-
-        c.drawText(pretty(e.date), 84f, 70f, p(18f, Color.parseColor("#1F2937"), bold = true))
-        var y = 100f
-        val body = p(13f, Color.parseColor("#1F2937"))
-        for ((_, v) in sections(e)) {
-            for (line in wrap(v, body, W - 84f - M)) { c.drawText(line, 84f, y, body); y += 22f }
-            y += 10f
-            if (y > H - 40) break
-        }
-    }
-
-    private fun ledger(c: Canvas, e: Entry) {
-        c.drawColor(Color.WHITE)
-        c.drawText("DAILY LEDGER", M, 44f, p(20f, Color.parseColor("#0F172A"), bold = true))
-        c.drawText(pretty(e.date), M, 64f, p(11f, Color.parseColor("#6B7280")))
-        var y = 92f
-        val head = p(9f, Color.parseColor("#B45309"), bold = true)
-        val body = p(12f, Color.parseColor("#111827"))
-        val rule = Paint().apply { color = Color.parseColor("#E5E7EB"); strokeWidth = 0.8f }
-        for ((k, v) in sections(e)) {
             c.drawText(k, M, y, head); y += 16f
-            for (line in wrap(v, body, W - 2 * M)) { c.drawText(line, M, y, body); y += 16f }
-            y += 6f
-            c.drawLine(M, y, W - M, y, rule); y += 14f
-            if (y > H - 40) break
+            for (line in wrap(v, body, W - 2 * M)) {
+                if (y > H - 50) break
+                c.drawText(line, M, y, body); y += 17f
+            }
+            y += 10f
+        }
+        c.drawText("Daily Note", M, H - 20f, paint(8f, accent, pr.font))
+    }
+
+    private fun decor(c: Canvas, kind: String, accent: Int, bg: Int) {
+        when (kind) {
+            "lines" -> {
+                val p = Paint().apply { color = Color.argb(60, Color.red(accent), Color.green(accent), Color.blue(accent)); strokeWidth = 0.7f }
+                var y = 110f
+                while (y < H) { c.drawLine(M, y, W - M, y, p); y += 22f }
+            }
+            "grid" -> {
+                val p = Paint().apply { color = Color.argb(40, Color.red(accent), Color.green(accent), Color.blue(accent)); strokeWidth = 0.6f }
+                var x = 0f
+                while (x < W) { c.drawLine(x, 0f, x, H.toFloat(), p); x += 26f }
+                var y = 0f
+                while (y < H) { c.drawLine(0f, y, W.toFloat(), y, p); y += 26f }
+            }
+            "dots" -> {
+                val p = Paint().apply { color = Color.argb(50, Color.red(accent), Color.green(accent), Color.blue(accent)) }
+                var y = 20f
+                while (y < H) {
+                    var x = 20f
+                    while (x < W) { c.drawCircle(x, y, 1.2f, p); x += 24f }
+                    y += 24f
+                }
+            }
+            "rules" -> {
+                val p = Paint().apply { color = Color.argb(45, 120, 120, 120); strokeWidth = 0.7f }
+                var y = 120f
+                while (y < H) { c.drawLine(M, y, W - M, y, p); y += 34f }
+            }
         }
     }
 }
