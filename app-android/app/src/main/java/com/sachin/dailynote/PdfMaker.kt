@@ -13,6 +13,15 @@ import java.util.Locale
 
 object PdfMaker {
 
+    fun demo(template: Int): Entry = Entry(
+        0, "2026-12-08", "gu",
+        "આજે એપનું પહેલું સ્ક્રીન બન્યું. બટન દબાવતાં પોપઅપ ખૂલે છે.",
+        "એક નાનું પોપઅપ જે 3 સેમીના કાર્ડ જેવું દેખાય.",
+        "ભાઈએ કહ્યું કે ટેમ્પલેટ પહેલા આખું જોવું જોઈએ.",
+        "કાલે પ્રિન્ટ કરીને ચેક કરવું છે.",
+        template
+    )
+
     private const val W = 420
     private const val H = 595
     private const val M = 30f

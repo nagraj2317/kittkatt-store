@@ -37,6 +37,15 @@
         <activity android:name=".ArchiveActivity" android:exported="false" />
         <activity android:name=".SettingsActivity" android:exported="false" />
         <activity android:name=".PermissionsActivity" android:exported="false" />
+        <activity android:name=".TemplatePreviewActivity" android:exported="false" />
+        <activity
+            android:name=".ReminderActivity"
+            android:exported="false"
+            android:theme="@style/Theme.DailyNote.Dialog"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance" />
 
         <receiver
             android:name=".AlarmReceiver"

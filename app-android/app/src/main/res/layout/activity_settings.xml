@@ -95,6 +95,14 @@
                     android:textSize="12sp"
                     android:letterSpacing="0.1" />
 
+                <Button
+                    android:id="@+id/btnPreview"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginTop="10dp"
+                    style="@style/BtnGhost"
+                    android:text="See full page previews" />
+
                 <Spinner
                     android:id="@+id/tplSpinner"
                     android:layout_width="match_parent"
