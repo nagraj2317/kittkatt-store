@@ -1,0 +1,55 @@
+package com.sachin.dailynote
+
+import android.app.TimePickerDialog
+import android.os.Bundle
+import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.RadioButton
+import android.widget.RadioGroup
+import android.widget.Spinner
+import androidx.appcompat.app.AppCompatActivity
+
+class SettingsActivity : AppCompatActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_settings)
+        val prefs = Prefs(this)
+
+        val rg = findViewById<RadioGroup>(R.id.langGroup)
+        val codes = arrayOf("gu", "hi", "en")
+        val names = arrayOf("ગુજરાતી", "हिन्दी", "English")
+        for (i in codes.indices) {
+            val rb = RadioButton(this)
+            rb.text = names[i]
+            rb.id = 2000 + i
+            rg.addView(rb)
+            if (codes[i] == prefs.lang) rb.isChecked = true
+        }
+
+        val btnTime = findViewById<Button>(R.id.btnTime)
+        btnTime.text = String.format("%02d:%02d", prefs.hour, prefs.minute)
+        btnTime.setOnClickListener {
+            TimePickerDialog(this, { _, h, m ->
+                prefs.hour = h; prefs.minute = m
+                btnTime.text = String.format("%02d:%02d", h, m)
+                AlarmScheduler.schedule(this)
+            }, prefs.hour, prefs.minute, true).show()
+        }
+
+        val sp = findViewById<Spinner>(R.id.tplSpinner)
+        sp.adapter = ArrayAdapter(
+            this, android.R.layout.simple_spinner_dropdown_item,
+            arrayOf("Morning Post", "Grid Notebook", "Ledger")
+        )
+        sp.setSelection(prefs.template)
+
+        findViewById<Button>(R.id.btnSave).setOnClickListener {
+            val idx = rg.checkedRadioButtonId - 2000
+            if (idx in codes.indices) prefs.lang = codes[idx]
+            prefs.template = sp.selectedItemPosition
+            AlarmScheduler.schedule(this)
+            finish()
+        }
+    }
+}

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.DailyNote" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">#B45309</item>
+        <item name="colorPrimaryDark">#7C2D12</item>
+        <item name="colorAccent">#E0A32E</item>
+        <item name="android:statusBarColor">#FCEBCC</item>
+    </style>
+</resources>
