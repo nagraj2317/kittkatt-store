@@ -46,6 +46,10 @@ class SettingsActivity : AppCompatActivity() {
         )
         sp.setSelection(prefs.template)
 
+        findViewById<Button>(R.id.btnPreview).setOnClickListener {
+            startActivity(Intent(this, TemplatePreviewActivity::class.java))
+        }
+
         findViewById<Button>(R.id.btnPerm).setOnClickListener {
             startActivity(Intent(this, PermissionsActivity::class.java))
         }

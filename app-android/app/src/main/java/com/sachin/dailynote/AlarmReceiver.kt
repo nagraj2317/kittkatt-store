@@ -33,7 +33,7 @@ class AlarmReceiver : BroadcastReceiver() {
             nm.createNotificationChannel(ch)
         }
 
-        val open = Intent(ctx, MainActivity::class.java).apply {
+        val open = Intent(ctx, ReminderActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra("from_alarm", true)
         }
