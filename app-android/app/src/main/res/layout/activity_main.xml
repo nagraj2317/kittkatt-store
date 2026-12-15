@@ -33,6 +33,21 @@
             android:textColor="@color/ink"
             android:textSize="26sp"
             android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvPickDate"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_btn_ghost"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:paddingTop="7dp"
+            android:paddingBottom="7dp"
+            android:text="  Today  "
+            android:textColor="@color/rose"
+            android:textSize="13sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <ScrollView

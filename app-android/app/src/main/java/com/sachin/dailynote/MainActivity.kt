@@ -1,6 +1,7 @@
 package com.sachin.dailynote
 
 import android.Manifest
+import android.app.DatePickerDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -18,6 +19,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Calendar
 import java.util.Locale
 
 class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
@@ -32,6 +34,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var editDate: String? = null
 
     private lateinit var tvDate: TextView
+    private lateinit var tvPickDate: TextView
+    private var selectedDate: String = ""
     private lateinit var tvStep: TextView
     private lateinit var etAnswer: EditText
     private lateinit var tvSummary: TextView
@@ -54,6 +58,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         tvDate = findViewById(R.id.tvDate)
+        tvPickDate = findViewById(R.id.tvPickDate)
         tvStep = findViewById(R.id.tvStep)
         etAnswer = findViewById(R.id.etAnswer)
         tvSummary = findViewById(R.id.tvSummary)
@@ -71,6 +76,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         tvDate.text = SimpleDateFormat("d MMMM", Locale.ENGLISH).format(Date())
+
+        selectedDate = editDate ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        showDateChip()
+        tvPickDate.setOnClickListener { pickDate() }
 
         tts = TextToSpeech(this, this)
 
@@ -93,6 +102,28 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         AlarmScheduler.schedule(this)
         buildDots()
         render()
+    }
+
+    private fun showDateChip() {
+        val f = try {
+            val inF = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            val outF = SimpleDateFormat("EEE, d MMM", Locale.ENGLISH)
+            outF.format(inF.parse(selectedDate) ?: Date())
+        } catch (e: Exception) { selectedDate }
+        tvPickDate.text = "  " + f + "  "
+    }
+
+    private fun pickDate() {
+        val c = Calendar.getInstance()
+        try {
+            c.time = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(selectedDate) ?: Date()
+        } catch (e: Exception) { }
+        DatePickerDialog(this, { _, y, m, d ->
+            val cal = Calendar.getInstance()
+            cal.set(y, m, d)
+            selectedDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
+            showDateChip()
+        }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show()
     }
 
     private fun buildDots() {
@@ -155,7 +186,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun saveEntry() {
-        val date = editDate ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val date = if (selectedDate.isNotBlank()) selectedDate
+                   else SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         val e = Entry(0, date, prefs.lang, answers[0], answers[1], answers[2], answers[3], prefs.template)
         db.save(e)
         val saved = db.byDate(date) ?: e
@@ -166,6 +198,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             Toast.makeText(this, "Saved, PDF failed", Toast.LENGTH_LONG).show()
         }
         editDate = null
+        selectedDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        showDateChip()
         step = 0
         answers.fill("")
         render()

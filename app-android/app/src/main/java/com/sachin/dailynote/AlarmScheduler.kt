@@ -31,6 +31,21 @@ object AlarmScheduler {
         }
     }
 
+    fun scheduleNag(ctx: Context, minutes: Int) {
+        val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val i = Intent(ctx, AlarmReceiver::class.java)
+        val pi = PendingIntent.getBroadcast(
+            ctx, 1003, i,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val at = System.currentTimeMillis() + minutes * 60_000L
+        if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+        } else {
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+        }
+    }
+
     fun scheduleIn(ctx: Context, minutes: Int) {
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val i = Intent(ctx, AlarmReceiver::class.java)

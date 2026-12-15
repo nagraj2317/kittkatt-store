@@ -15,7 +15,9 @@ object T {
         "done" to "Done", "onboard_title" to "Three small steps",
         "onboard_lang" to "Pick your language", "onboard_time" to "When should I ask?",
         "onboard_tpl" to "Pick a pamphlet", "start" to "Start",
-        "share" to "Share PDF", "empty" to "Nothing here yet."
+        "share" to "Share PDF", "empty" to "Nothing here yet.",
+        "reminder_body" to "One question, ninety seconds. Your day is worth a page.",
+        "write_now" to "Write now", "later_30" to "30 min", "stop_today" to "Stop today"
     )
     private val hi = mapOf(
         "next" to "आगे", "back" to "पीछे", "save" to "सेव करें, PDF बनाएँ",
@@ -31,7 +33,9 @@ object T {
         "done" to "हो गया", "onboard_title" to "तीन छोटे कदम",
         "onboard_lang" to "अपनी भाषा चुनिए", "onboard_time" to "कब पूछूँ?",
         "onboard_tpl" to "पैम्फलेट चुनिए", "start" to "शुरू करें",
-        "share" to "PDF शेयर करें", "empty" to "अभी कुछ नहीं है।"
+        "share" to "PDF शेयर करें", "empty" to "अभी कुछ नहीं है।",
+        "reminder_body" to "एक सवाल, नब्बे सेकंड। आपका दिन एक पेज का हकदार है।",
+        "write_now" to "अभी लिखें", "later_30" to "30 मिनट", "stop_today" to "आज बंद"
     )
     private val gu = mapOf(
         "next" to "આગળ", "back" to "પાછળ", "save" to "સેવ કરો, PDF બનાવો",
@@ -47,7 +51,9 @@ object T {
         "done" to "થઈ ગયું", "onboard_title" to "ત્રણ નાના પગલાં",
         "onboard_lang" to "તમારી ભાષા પસંદ કરો", "onboard_time" to "ક્યારે પૂછું?",
         "onboard_tpl" to "પેમ્પલેટ પસંદ કરો", "start" to "શરૂ કરો",
-        "share" to "PDF શેર કરો", "empty" to "અત્યારે કંઈ નથી."
+        "share" to "PDF શેર કરો", "empty" to "અત્યારે કંઈ નથી.",
+        "reminder_body" to "એક પ્રશ્ન, નેવું સેકન્ડ. તમારો દિવસ એક પાનાનો હકદાર છે.",
+        "write_now" to "હમણાં લખું", "later_30" to "30 મિનિટ", "stop_today" to "આજ બંધ"
     )
     fun s(lang: String, key: String): String {
         val m = when (lang) { "hi" -> hi; "gu" -> gu; else -> en }
