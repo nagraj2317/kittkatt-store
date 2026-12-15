@@ -36,6 +36,7 @@ object Presets {
         Preset("Mint Clean", "#F0FDF4", "#14532D", "#16A34A", "topline", "sans", "none"),
         Preset("Warm Sunset", "#FFF4E6", "#3B1F0B", "#EA580C", "big", "serif", "none"),
         Preset("Ink Brush", "#FAFAF7", "#1A1A1A", "#334155", "side", "serif", "none"),
-        Preset("Gold Frame", "#FFFDF6", "#2B2118", "#D4AF37", "frame", "serif", "none")
+        Preset("Gold Frame", "#FFFDF6", "#2B2118", "#D4AF37", "frame", "serif", "none"),
+        Preset("Handwriting", "#FFFDF8", "#1B2A6B", "#B91C1C", "topline", "hand", "lines")
     )
 }

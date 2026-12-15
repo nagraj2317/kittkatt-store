@@ -29,7 +29,9 @@ object PdfMaker {
     fun make(ctx: Context, e: Entry): File {
         val doc = PdfDocument()
         val page = doc.startPage(PdfDocument.PageInfo.Builder(W, H, 1).create())
-        draw(page.canvas, e)
+        val inks = Prefs(ctx).ink.split(",").filter { it.isNotBlank() }
+            .map { runCatching { Color.parseColor(it) }.getOrDefault(Color.BLACK) }
+        draw(page.canvas, e, if (inks.isEmpty()) listOf(Color.BLACK) else inks)
         doc.finishPage(page)
         val dir = File(ctx.getExternalFilesDir(null), "notes")
         if (!dir.exists()) dir.mkdirs()
@@ -45,6 +47,7 @@ object PdfMaker {
             this.color = color
             textSize = size
             typeface = when (font) {
+                "hand" -> Typeface.create("casual", if (bold) Typeface.BOLD else Typeface.NORMAL)
                 "mono" -> Typeface.create(Typeface.MONOSPACE, if (bold) Typeface.BOLD else Typeface.NORMAL)
                 "sans" -> Typeface.create(Typeface.SANS_SERIF, if (bold) Typeface.BOLD else Typeface.NORMAL)
                 else -> Typeface.create(Typeface.SERIF, if (bold) Typeface.BOLD else Typeface.NORMAL)
@@ -79,7 +82,7 @@ object PdfMaker {
         return l
     }
 
-    private fun draw(c: Canvas, e: Entry) {
+    private fun draw(c: Canvas, e: Entry, inks: List<Int>) {
         val idx = if (e.template in Presets.list.indices) e.template else 0
         val pr = Presets.list[idx]
         val bg = Color.parseColor(pr.bg)
@@ -136,14 +139,25 @@ object PdfMaker {
         }
 
         var y = top
+        val hand = pr.font == "hand"
         val head = paint(10f, accent, pr.font, true)
-        val body = paint(12.5f, ink, pr.font)
+        val body = paint(if (hand) 14f else 12.5f, ink, pr.font)
+        var lineNo = 0
         for ((k, v) in sections(e)) {
             if (y > H - 60) break
             c.drawText(k, M, y, head); y += 16f
             for (line in wrap(v, body, W - 2 * M)) {
                 if (y > H - 50) break
-                c.drawText(line, M, y, body); y += 17f
+                if (hand) {
+                    body.color = inks[lineNo % inks.size]
+                    val jx = ((lineNo * 37) % 5 - 2) * 0.6f
+                    val jy = ((lineNo * 53) % 5 - 2) * 0.5f
+                    c.drawText(line, M + jx, y + jy, body)
+                    lineNo++
+                } else {
+                    c.drawText(line, M, y, body)
+                }
+                y += if (hand) 20f else 17f
             }
             y += 10f
         }

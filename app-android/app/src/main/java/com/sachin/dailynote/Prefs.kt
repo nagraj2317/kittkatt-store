@@ -29,6 +29,10 @@ class Prefs(ctx: Context) {
         get() = sp.getString("stop_date", "") ?: ""
         set(v) { sp.edit().putString("stop_date", v).apply() }
 
+    var ink: String
+        get() = sp.getString("ink", "#1B2A6B,#B91C1C,#111111") ?: "#1B2A6B,#B91C1C,#111111"
+        set(v) { sp.edit().putString("ink", v).apply() }
+
     var onboarded: Boolean
         get() = sp.getBoolean("onboarded", false)
         set(v) { sp.edit().putBoolean("onboarded", v).apply() }

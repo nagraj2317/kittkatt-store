@@ -2,6 +2,8 @@ package com.sachin.dailynote
 
 import android.Manifest
 import android.app.DatePickerDialog
+import android.view.View
+import android.widget.LinearLayout
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -17,6 +19,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Calendar
@@ -27,6 +30,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var prefs: Prefs
     private lateinit var db: NoteDb
     private var tts: TextToSpeech? = null
+    private lateinit var voice: VoiceInput
+    private lateinit var voicePanel: LinearLayout
+    private lateinit var bars: Array<View>
 
     private val keys = arrayOf("q_main", "q_idea", "q_joke", "q_extra")
     private val answers = arrayOf("", "", "", "")
@@ -82,6 +88,27 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tvPickDate.setOnClickListener { pickDate() }
 
         tts = TextToSpeech(this, this)
+
+        voicePanel = findViewById(R.id.voicePanel)
+        bars = arrayOf(
+            findViewById(R.id.bar1), findViewById(R.id.bar2), findViewById(R.id.bar3),
+            findViewById(R.id.bar4), findViewById(R.id.bar5)
+        )
+        voice = VoiceInput(this).apply {
+            onPartial = { t -> etAnswer.setText(t); etAnswer.setSelection(etAnswer.text.length) }
+            onFinal = { t ->
+                val cur = etAnswer.text.toString().trim()
+                etAnswer.setText(if (cur.isEmpty()) t else cur)
+            }
+            onLevel = { lv -> bars.forEachIndexed { i, v ->
+                val h = (6 + lv * 22 * (0.5f + 0.5f * ((i * 37) % 10) / 10f)).toInt()
+                v.layoutParams = v.layoutParams.apply { height = (h * resources.displayMetrics.density).toInt() }
+                v.requestLayout()
+            } }
+            onDone = { voicePanel.visibility = View.GONE }
+        }
+
+        setupInk()
 
         findViewById<Button>(R.id.btnMic).setOnClickListener { listen() }
         findViewById<Button>(R.id.btnSpeak).setOnClickListener { speak() }
@@ -206,16 +233,38 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun listen() {
-        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, T.locale(prefs.lang))
-            putExtra(RecognizerIntent.EXTRA_PROMPT, tvStep.text)
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+            != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), 9)
+            return
         }
-        try {
-            startActivityForResult(i, 11)
-        } catch (ex: Exception) {
-            Toast.makeText(this, "No speech service on this phone", Toast.LENGTH_SHORT).show()
+        voicePanel.visibility = View.VISIBLE
+        etAnswer.setText("")
+        voice.start(T.locale(prefs.lang))
+    }
+
+    private fun setupInk() {
+        val chips = arrayOf(
+            R.id.inkBlue to "#1B2A6B",
+            R.id.inkRed to "#B91C1C",
+            R.id.inkBlack to "#111111"
+        )
+        fun refresh() {
+            val on = prefs.ink.split(",").filter { it.isNotBlank() }
+            chips.forEach { (id, hex) ->
+                val v = findViewById<TextView>(id)
+                v.alpha = if (on.contains(hex)) 1f else 0.35f
+            }
         }
+        chips.forEach { (id, hex) ->
+            findViewById<TextView>(id).setOnClickListener {
+                val cur = prefs.ink.split(",").filter { it.isNotBlank() }.toMutableList()
+                if (cur.contains(hex)) { if (cur.size > 1) cur.remove(hex) } else cur.add(hex)
+                prefs.ink = cur.joinToString(",")
+                refresh()
+            }
+        }
+        refresh()
     }
 
     private fun speak() {
