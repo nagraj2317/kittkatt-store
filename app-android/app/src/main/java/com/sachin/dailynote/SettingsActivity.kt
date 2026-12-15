@@ -46,6 +46,10 @@ class SettingsActivity : AppCompatActivity() {
         )
         sp.setSelection(prefs.template)
 
+        findViewById<Button>(R.id.btnCustomFont).setOnClickListener {
+            startActivity(Intent(this, CustomFontActivity::class.java))
+        }
+
         findViewById<Button>(R.id.btnPreview).setOnClickListener {
             startActivity(Intent(this, TemplatePreviewActivity::class.java))
         }

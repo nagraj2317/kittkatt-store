@@ -1,7 +1,9 @@
 package com.sachin.dailynote
 
 import android.content.Context
+import android.content.Context
 import android.graphics.Canvas
+import android.graphics.RectF
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -31,7 +33,7 @@ object PdfMaker {
         val page = doc.startPage(PdfDocument.PageInfo.Builder(W, H, 1).create())
         val inks = Prefs(ctx).ink.split(",").filter { it.isNotBlank() }
             .map { runCatching { Color.parseColor(it) }.getOrDefault(Color.BLACK) }
-        draw(page.canvas, e, if (inks.isEmpty()) listOf(Color.BLACK) else inks)
+        draw(page.canvas, e, if (inks.isEmpty()) listOf(Color.BLACK) else inks, ctx)
         doc.finishPage(page)
         val dir = File(ctx.getExternalFilesDir(null), "notes")
         if (!dir.exists()) dir.mkdirs()
@@ -82,7 +84,7 @@ object PdfMaker {
         return l
     }
 
-    private fun draw(c: Canvas, e: Entry, inks: List<Int>) {
+    private fun draw(c: Canvas, e: Entry, inks: List<Int>, ctx: Context) {
         val idx = if (e.template in Presets.list.indices) e.template else 0
         val pr = Presets.list[idx]
         val bg = Color.parseColor(pr.bg)
@@ -143,9 +145,20 @@ object PdfMaker {
         val head = paint(10f, accent, pr.font, true)
         val body = paint(if (hand) 14f else 12.5f, ink, pr.font)
         var lineNo = 0
+        val useGlyphs = hand && Glyphs.count(ctx) > 0
         for ((k, v) in sections(e)) {
             if (y > H - 60) break
             c.drawText(k, M, y, head); y += 16f
+            if (useGlyphs) {
+                for (line in wrapGlyphs(v, ctx, 20f, W - 2 * M)) {
+                    if (y > H - 50) break
+                    drawGlyphLine(c, ctx, line, M, y, 20f)
+                    y += 24f
+                    lineNo++
+                }
+                y += 10f
+                continue
+            }
             for (line in wrap(v, body, W - 2 * M)) {
                 if (y > H - 50) break
                 if (hand) {
@@ -162,6 +175,42 @@ object PdfMaker {
             y += 10f
         }
         c.drawText("Daily Note", M, H - 20f, paint(8f, accent, pr.font))
+    }
+
+    private fun glyphWidth(ctx: Context, text: String, lineH: Float): Float {
+        var w = 0f
+        for (ch in text) {
+            if (ch == ' ') { w += lineH * 0.35f; continue }
+            val b = Glyphs.glyph(ctx, ch.toString())
+            w += if (b == null) lineH * 0.5f else (b.width * (lineH / b.height)) * 0.9f
+        }
+        return w
+    }
+
+    private fun wrapGlyphs(text: String, ctx: Context, lineH: Float, maxW: Float): List<String> {
+        val out = ArrayList<String>()
+        var line = ""
+        for (word in text.split(" ")) {
+            val trial = if (line.isEmpty()) word else "$line $word"
+            if (glyphWidth(ctx, trial, lineH) <= maxW || line.isEmpty()) line = trial
+            else { out.add(line); line = word }
+        }
+        if (line.isNotEmpty()) out.add(line)
+        return out
+    }
+
+    private fun drawGlyphLine(c: Canvas, ctx: Context, text: String, x: Float, baseline: Float, lineH: Float) {
+        var cx = x
+        for (ch in text) {
+            if (ch == ' ') { cx += lineH * 0.35f; continue }
+            val b = Glyphs.glyph(ctx, ch.toString())
+            if (b == null) { cx += lineH * 0.5f; continue }
+            val sc = lineH / b.height
+            val w = b.width * sc
+            val dst = RectF(cx, baseline - lineH, cx + w, baseline)
+            c.drawBitmap(b, null, dst, null)
+            cx += w * 0.9f
+        }
     }
 
     private fun decor(c: Canvas, kind: String, accent: Int, bg: Int) {
