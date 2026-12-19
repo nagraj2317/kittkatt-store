@@ -139,7 +139,8 @@ object PdfMaker {
             }
         }
 
-        var y = top
+        c.drawText(Panchang.line(e.date), M, top - 8f, paint(8.5f, accent, pr.font))
+        var y = top + 6f
         val hand = pr.font == "hand"
         val head = paint(10f, accent, pr.font, true)
         val body = paint(if (hand) 14f else 12.5f, ink, pr.font)
@@ -158,20 +159,45 @@ object PdfMaker {
                 y += 10f
                 continue
             }
-            for (line in wrap(v, body, W - 2 * M)) {
-                if (y > H - 50) break
-                if (hand) {
-                    body.color = inks[lineNo % inks.size]
-                    val jx = ((lineNo * 37) % 5 - 2) * 0.6f
-                    val jy = ((lineNo * 53) % 5 - 2) * 0.5f
-                    c.drawText(line, M + jx, y + jy, body)
-                    lineNo++
-                } else {
-                    c.drawText(line, M, y, body)
+            for (raw in v.split("\n")) {
+                val line = raw.trimEnd()
+                if (line.isBlank()) { y += 8f; continue }
+                val isH = line.startsWith("# ")
+                val isSub = line.startsWith("## ")
+                val isBullet = line.startsWith("- ")
+                val isQuote = line.startsWith("> ")
+                val txt = line
+                    .removePrefix("## ").removePrefix("# ")
+                    .removePrefix("- ").removePrefix("> ")
+                    .trim()
+                val pp = when {
+                    isH -> paint(15f, accent, pr.font, true)
+                    isSub -> paint(11.5f, ink, pr.font, true)
+                    isQuote -> paint(11f, ink, pr.font).apply { isFakeBoldText = false; textSkewX = -0.1f }
+                    else -> body
                 }
-                y += if (hand) 20f else 17f
+                val indent = if (isBullet || isQuote) M + 10f else M
+                val avail = W - indent - M
+                for (piece in wrap(txt, pp, avail)) {
+                    if (y > H - 50) break
+                    if (hand) {
+                        pp.color = inks[lineNo % inks.size]
+                        val jx = ((lineNo * 37) % 5 - 2) * 0.6f
+                        val jy = ((lineNo * 53) % 5 - 2) * 0.5f
+                        if (isBullet) c.drawText("•", M + 2f + jx, y + jy, pp)
+                        c.drawText(piece, indent + jx, y + jy, pp)
+                        lineNo++
+                        y += 20f
+                    } else {
+                        if (isBullet) c.drawText("•", M + 2f, y, pp)
+                        c.drawText(piece, indent, y, pp)
+                        y += if (isH) 20f else 16f
+                    }
+                }
+                if (isH) y += 4f
             }
             y += 10f
+            continue
         }
         c.drawText("Daily Note", M, H - 20f, paint(8f, accent, pr.font))
     }

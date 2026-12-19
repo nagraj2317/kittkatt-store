@@ -63,6 +63,23 @@ class SettingsActivity : AppCompatActivity() {
             Toast.makeText(this, "Alarm in 10 seconds. Lock the screen now.", Toast.LENGTH_LONG).show()
         }
 
+        findViewById<Button>(R.id.btnHelp).setOnClickListener {
+            val msg = """
+# Heading          → big coloured title
+## Sub heading     → smaller bold line
+- point            → bullet with a dot
+> quote            → indented, slanted line
+(empty line)       → a gap between paragraphs
+( )                → brackets stay exactly as typed
+1. first           → numbered line stays as typed
+            """.trimIndent()
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("How to format your note")
+                .setMessage(msg)
+                .setPositiveButton("Got it", null)
+                .show()
+        }
+
         findViewById<Button>(R.id.btnSave).setOnClickListener {
             val idx = rg.checkedRadioButtonId - 2000
             if (idx in codes.indices) prefs.lang = codes[idx]

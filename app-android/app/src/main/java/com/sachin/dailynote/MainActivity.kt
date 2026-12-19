@@ -39,6 +39,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private lateinit var tvDate: TextView
     private lateinit var tvPickDate: TextView
+    private lateinit var tvPanchang: TextView
     private var selectedDate: String = ""
     private lateinit var tvStep: TextView
     private lateinit var etAnswer: EditText
@@ -63,6 +64,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         tvDate = findViewById(R.id.tvDate)
         tvPickDate = findViewById(R.id.tvPickDate)
+        tvPanchang = findViewById(R.id.tvPanchang)
         tvStep = findViewById(R.id.tvStep)
         etAnswer = findViewById(R.id.etAnswer)
         tvSummary = findViewById(R.id.tvSummary)
@@ -136,6 +138,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             outF.format(inF.parse(selectedDate) ?: Date())
         } catch (e: Exception) { selectedDate }
         tvPickDate.text = "  " + f + "  "
+        tvPanchang.text = Panchang.line(selectedDate)
     }
 
     private fun pickDate() {

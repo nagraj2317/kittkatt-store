@@ -126,6 +126,14 @@
                     android:letterSpacing="0.1" />
 
                 <Button
+                    android:id="@+id/btnHelp"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="8dp"
+                    style="@style/BtnGhost"
+                    android:text="How to format a note" />
+
+                <Button
                     android:id="@+id/btnCustomFont"
                     android:layout_width="match_parent"
                     android:layout_height="52dp"

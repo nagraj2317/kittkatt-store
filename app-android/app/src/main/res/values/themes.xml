@@ -26,6 +26,7 @@
     <style name="Card">
         <item name="android:background">@drawable/bg_card</item>
         <item name="android:padding">18dp</item>
+        <item name="android:elevation">3dp</item>
     </style>
     <style name="Theme.DailyNote.Dialog" parent="Theme.AppCompat.Light.Dialog">
         <item name="android:windowBackground">@android:color/transparent</item>
