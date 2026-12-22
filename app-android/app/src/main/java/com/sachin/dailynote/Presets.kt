@@ -37,6 +37,14 @@ object Presets {
         Preset("Warm Sunset", "#FFF4E6", "#3B1F0B", "#EA580C", "big", "serif", "none"),
         Preset("Ink Brush", "#FAFAF7", "#1A1A1A", "#334155", "side", "serif", "none"),
         Preset("Gold Frame", "#FFFDF6", "#2B2118", "#D4AF37", "frame", "serif", "none"),
-        Preset("Handwriting", "#FFFDF8", "#1B2A6B", "#B91C1C", "topline", "hand", "lines")
+        Preset("Handwriting", "#FFFDF8", "#1B2A6B", "#B91C1C", "topline", "hand", "lines"),
+        Preset("Floral Border", "#FFFFFF", "#1F2937", "#2E7D32", "topline", "serif", "floral"),
+        Preset("Autumn Notes", "#F3E0C7", "#4A3728", "#8B5E34", "ribbon", "serif", "leaves"),
+        Preset("Schedule Stars", "#EAF6D8", "#1B2A6B", "#F59E0B", "big", "sans", "stars"),
+        Preset("Pink Planner", "#F7C6C7", "#5D2A2E", "#C2185B", "big", "serif", "daisies"),
+        Preset("Tulip Frame", "#FFFFFF", "#1F2937", "#E91E63", "none", "serif", "tulips"),
+        Preset("Monthly Planner", "#FFFFFF", "#1F2937", "#7C8B3A", "none", "serif", "watercolor"),
+        Preset("Blue Floral", "#FFFFFF", "#1F2937", "#1A237E", "frame", "serif", "bluefloral"),
+        Preset("Lavender Notes", "#F7F2FB", "#4A2C5A", "#8E44AD", "big", "serif", "lavender")
     )
 }

@@ -178,15 +178,14 @@ object PdfMaker {
                 }
                 val indent = if (isBullet || isQuote) M + 10f else M
                 val avail = W - indent - M
+                if (!isH && !isSub) { pp.color = inks[lineNo % inks.size]; lineNo++ }
                 for (piece in wrap(txt, pp, avail)) {
                     if (y > H - 50) break
                     if (hand) {
-                        pp.color = inks[lineNo % inks.size]
                         val jx = ((lineNo * 37) % 5 - 2) * 0.6f
                         val jy = ((lineNo * 53) % 5 - 2) * 0.5f
                         if (isBullet) c.drawText("•", M + 2f + jx, y + jy, pp)
                         c.drawText(piece, indent + jx, y + jy, pp)
-                        lineNo++
                         y += 20f
                     } else {
                         if (isBullet) c.drawText("•", M + 2f, y, pp)
@@ -238,6 +237,63 @@ object PdfMaker {
         }
     }
 
+
+    private fun flower(c: Canvas, cx: Float, cy: Float, r: Float, petal: Int, centre: Int) {
+        val p = Paint().apply { color = petal; isAntiAlias = true }
+        for (i in 0 until 5) {
+            val a = Math.toRadians((i * 72).toDouble())
+            val px = cx + (r * 0.8f * Math.cos(a)).toFloat()
+            val py = cy + (r * 0.8f * Math.sin(a)).toFloat()
+            c.drawCircle(px, py, r * 0.62f, p)
+        }
+        c.drawCircle(cx, cy, r * 0.42f, Paint().apply { color = centre })
+    }
+
+    private fun stem(c: Canvas, x1: Float, y1: Float, x2: Float, y2: Float, col: Int) {
+        val p = Paint().apply { color = col; strokeWidth = 2f; style = Paint.Style.STROKE }
+        c.drawLine(x1, y1, x2, y2, p)
+    }
+
+    private fun leaf(c: Canvas, cx: Float, cy: Float, r: Float, col: Int) {
+        val p = Paint().apply { color = col; isAntiAlias = true }
+        c.save()
+        c.rotate(-25f, cx, cy)
+        c.drawOval(RectF(cx - r, cy - r * 0.5f, cx + r, cy + r * 0.5f), p)
+        c.restore()
+    }
+
+    private fun star(c: Canvas, cx: Float, cy: Float, r: Float, col: Int) {
+        val p = Paint().apply { color = col }
+        val path = android.graphics.Path()
+        path.moveTo(cx, cy - r)
+        path.lineTo(cx + r * 0.3f, cy - r * 0.3f)
+        path.lineTo(cx + r, cy)
+        path.lineTo(cx + r * 0.3f, cy + r * 0.3f)
+        path.lineTo(cx, cy + r)
+        path.lineTo(cx - r * 0.3f, cy + r * 0.3f)
+        path.lineTo(cx - r, cy)
+        path.lineTo(cx - r * 0.3f, cy - r * 0.3f)
+        path.close()
+        c.drawPath(path, p)
+    }
+
+    private fun daisy(c: Canvas, cx: Float, cy: Float, r: Float) {
+        val p = Paint().apply { color = Color.WHITE }
+        for (i in 0 until 8) {
+            val a = Math.toRadians((i * 45).toDouble())
+            c.drawCircle(cx + (r * Math.cos(a)).toFloat(), cy + (r * Math.sin(a)).toFloat(), r * 0.45f, p)
+        }
+        c.drawCircle(cx, cy, r * 0.4f, Paint().apply { color = Color.parseColor("#FDD835") })
+    }
+
+    private fun tulip(c: Canvas, cx: Float, cy: Float, dir: Float) {
+        val p = Paint().apply { color = Color.parseColor("#E53935") }
+        c.drawOval(RectF(cx - 7f, cy - 10f, cx + 7f, cy + 6f), p)
+        c.drawCircle(cx - 6f * dir, cy - 8f, 5f, p)
+        c.drawCircle(cx + 6f * dir, cy - 8f, 5f, p)
+        stem(c, cx, cy + 6f, cx, cy + 34f, Color.parseColor("#66BB6A"))
+    }
+
     private fun decor(c: Canvas, kind: String, accent: Int, bg: Int) {
         when (kind) {
             "lines" -> {
@@ -260,6 +316,85 @@ object PdfMaker {
                     while (x < W) { c.drawCircle(x, y, 1.2f, p); x += 24f }
                     y += 24f
                 }
+            }
+
+            "floral" -> {
+                val g = Paint().apply { color = Color.parseColor("#8BC34A"); style = Paint.Style.STROKE; strokeWidth = 1.6f }
+                c.drawRect(24f, 24f, W - 24f, H - 24f, g)
+                val dot = Paint().apply { color = Color.parseColor("#1B5E20") }
+                for (i in 0..4) {
+                    val x = 24f + (W - 48f) * i / 4f
+                    c.drawCircle(x, 24f, 2.4f, dot); c.drawCircle(x, H - 24f, 2.4f, dot)
+                }
+                flower(c, 52f, H - 130f, 16f, Color.parseColor("#F48FB1"), Color.parseColor("#FDD835"))
+                flower(c, 84f, H - 96f, 12f, Color.parseColor("#F8BBD0"), Color.parseColor("#FDD835"))
+                stem(c, 52f, H - 130f, 52f, H - 40f, Color.parseColor("#7CB342"))
+            }
+            "leaves" -> {
+                leaf(c, 40f, 60f, 26f, Color.parseColor("#8D6E63"))
+                leaf(c, W - 40f, 70f, 22f, Color.parseColor("#A1887F"))
+                leaf(c, 46f, H - 70f, 24f, Color.parseColor("#6D4C41"))
+                leaf(c, W - 50f, H - 80f, 20f, Color.parseColor("#8D6E63"))
+                val d = Paint().apply { color = Color.parseColor("#B0A08E"); strokeWidth = 1f; style = Paint.Style.STROKE }
+                var yy = 150f
+                while (yy < H - 90) { c.drawLine(M + 6, yy, W - M - 6, yy, d); yy += 24f }
+            }
+            "stars" -> {
+                val cols = arrayOf("#2E7D32", "#FDD835", "#1E88E5", "#FB8C00")
+                val sp = arrayOf(30f to 70f, W - 34f to 96f, 28f to 210f, W - 30f to 250f, 40f to H - 90f, W - 44f to H - 120f)
+                sp.forEachIndexed { i, p2 -> star(c, p2.first, p2.second, 7f, Color.parseColor(cols[i % cols.size])) }
+                var yy = 170f
+                while (yy < H - 90) {
+                    c.drawCircle(30f, yy, 3.6f, Paint().apply { color = Color.parseColor(cols[(yy.toInt() / 40) % cols.size]) })
+                    yy += 34f
+                }
+            }
+            "daisies" -> {
+                val d = Paint().apply {
+                    color = Color.argb(170, 255, 255, 255); strokeWidth = 1.4f
+                    pathEffect = android.graphics.DashPathEffect(floatArrayOf(3f, 5f), 0f)
+                }
+                var yy = 150f
+                while (yy < H - 110) { c.drawLine(M, yy, W - M, yy, d); yy += 26f }
+                daisy(c, 150f, H - 70f, 12f); daisy(c, 210f, H - 60f, 14f); daisy(c, 270f, H - 70f, 11f)
+            }
+            "tulips" -> {
+                val p2 = Paint().apply { color = Color.parseColor("#F48FB1"); style = Paint.Style.STROKE; strokeWidth = 3f }
+                val path = android.graphics.Path()
+                path.moveTo(26f, 40f)
+                path.cubicTo(W * 0.35f, 18f, W * 0.65f, 62f, W - 26f, 40f)
+                c.drawPath(path, p2)
+                tulip(c, 40f, 62f, 1f); tulip(c, W - 40f, 62f, -1f)
+                tulip(c, 40f, H - 70f, 1f); tulip(c, W - 40f, H - 70f, -1f)
+            }
+            "watercolor" -> {
+                val soft = arrayOf("#F8BBD0", "#FFE082", "#CE93D8", "#B2DFDB")
+                soft.forEachIndexed { i, hex ->
+                    val col = Color.parseColor(hex)
+                    val a = Paint().apply { color = Color.argb(70, Color.red(col), Color.green(col), Color.blue(col)) }
+                    c.drawCircle(60f + i * 95f, H - 60f + (i % 2) * 14f, 34f, a)
+                }
+                val d = Paint().apply { color = Color.parseColor("#C9B99A"); strokeWidth = 0.9f }
+                var yy = 130f
+                while (yy < H - 110) { c.drawLine(M, yy, W - M, yy, d); yy += 22f }
+            }
+            "bluefloral" -> {
+                val dot = Paint().apply { color = Color.parseColor("#1A237E") }
+                var x = 40f
+                while (x < W - 30f) { c.drawCircle(x, 34f, 2.2f, dot); c.drawCircle(x, H - 34f, 2.2f, dot); x += 16f }
+                var yy = 60f
+                while (yy < H - 60f) { c.drawCircle(34f, yy, 2.2f, dot); c.drawCircle(W - 34f, yy, 2.2f, dot); yy += 16f }
+                flower(c, 60f, H - 110f, 18f, Color.parseColor("#3949AB"), Color.parseColor("#0D47A1"))
+                flower(c, W - 60f, 120f, 14f, Color.parseColor("#5C6BC0"), Color.parseColor("#0D47A1"))
+            }
+            "lavender" -> {
+                val wash = Paint().apply { color = Color.argb(60, 179, 157, 219) }
+                c.drawCircle(40f, 40f, 90f, wash)
+                c.drawCircle(W - 40f, H - 40f, 110f, wash)
+                val fr = Paint().apply { color = Color.parseColor("#7E57C2"); style = Paint.Style.STROKE; strokeWidth = 1.4f }
+                c.drawRect(26f, 26f, W - 26f, H - 26f, fr)
+                flower(c, W - 60f, 90f, 13f, Color.parseColor("#B39DDB"), Color.parseColor("#FDD835"))
+                flower(c, 60f, H - 90f, 15f, Color.parseColor("#CE93D8"), Color.parseColor("#FDD835"))
             }
             "rules" -> {
                 val p = Paint().apply { color = Color.argb(45, 120, 120, 120); strokeWidth = 0.7f }

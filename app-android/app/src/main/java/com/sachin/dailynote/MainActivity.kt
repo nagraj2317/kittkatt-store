@@ -30,6 +30,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private lateinit var voice: VoiceInput
     private lateinit var voicePanel: LinearLayout
+    private lateinit var micBtn: Button
     private lateinit var bars: Array<View>
 
     private val keys = arrayOf("q_main", "q_idea", "q_joke", "q_extra")
@@ -90,6 +91,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tts = TextToSpeech(this, this)
 
         voicePanel = findViewById(R.id.voicePanel)
+        micBtn = findViewById(R.id.btnMic)
         bars = arrayOf(
             findViewById(R.id.bar1), findViewById(R.id.bar2), findViewById(R.id.bar3),
             findViewById(R.id.bar4), findViewById(R.id.bar5)
@@ -105,7 +107,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 v.layoutParams = v.layoutParams.apply { height = (h * resources.displayMetrics.density).toInt() }
                 v.requestLayout()
             } }
-            onDone = { voicePanel.visibility = View.GONE }
+            onStopped = { voicePanel.visibility = View.GONE; micBtn.text = "🎤" }
         }
 
         setupInk()
@@ -239,8 +241,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), 9)
             return
         }
+        if (voice.isListening) { voice.stop(); return }
         voicePanel.visibility = View.VISIBLE
-        etAnswer.setText("")
+        micBtn.text = "■"
         voice.start(T.locale(prefs.lang))
     }
 
