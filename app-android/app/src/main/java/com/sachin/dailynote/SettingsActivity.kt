@@ -63,6 +63,13 @@ class SettingsActivity : AppCompatActivity() {
             Toast.makeText(this, "Alarm in 10 seconds. Lock the screen now.", Toast.LENGTH_LONG).show()
         }
 
+        findViewById<Button>(R.id.btnFolder).setOnClickListener {
+            val i = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            }
+            startActivityForResult(i, 31)
+        }
+
         findViewById<Button>(R.id.btnHelp).setOnClickListener {
             val msg = """
 # Heading          → big coloured title
@@ -86,6 +93,16 @@ class SettingsActivity : AppCompatActivity() {
             prefs.template = sp.selectedItemPosition
             AlarmScheduler.schedule(this)
             finish()
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 31 && resultCode == RESULT_OK) {
+            val uri = data?.data ?: return
+            Backup.takePermission(this, uri)
+            Backup.export(this)
+            Toast.makeText(this, "Folder saved. Your notes will be copied there.", Toast.LENGTH_LONG).show()
         }
     }
 }

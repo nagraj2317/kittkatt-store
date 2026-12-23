@@ -33,6 +33,10 @@ class Prefs(ctx: Context) {
         get() = sp.getString("ink", "#1B2A6B,#B91C1C,#111111") ?: "#1B2A6B,#B91C1C,#111111"
         set(v) { sp.edit().putString("ink", v).apply() }
 
+    var folderUri: String
+        get() = sp.getString("folder_uri", "") ?: ""
+        set(v) { sp.edit().putString("folder_uri", v).apply() }
+
     var onboarded: Boolean
         get() = sp.getBoolean("onboarded", false)
         set(v) { sp.edit().putBoolean("onboarded", v).apply() }

@@ -131,6 +131,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         AlarmScheduler.schedule(this)
         buildDots()
         render()
+        askUseOldFolder()
     }
 
     private fun showDateChip() {
@@ -154,6 +155,22 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             selectedDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
             showDateChip()
         }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show()
+    }
+
+    private fun askUseOldFolder() {
+        if (prefs.folderUri.isBlank()) return
+        if (db.count() > 0) return
+        if (!Backup.hasBackup(this)) return
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Old notes found")
+            .setMessage("Your earlier Daily Note folder is still here. Bring those notes into this app?")
+            .setPositiveButton("Yes, use them") { _, _ ->
+                val n = Backup.import(this)
+                Toast.makeText(this, "$n notes restored", Toast.LENGTH_LONG).show()
+                render()
+            }
+            .setNegativeButton("No", null)
+            .show()
     }
 
     private fun buildDots() {
@@ -223,6 +240,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val saved = db.byDate(date) ?: e
         try {
             PdfMaker.make(this, saved)
+            try { Backup.export(this) } catch (e: Exception) { }
             Toast.makeText(this, T.s(prefs.lang, "saved"), Toast.LENGTH_LONG).show()
         } catch (ex: Exception) {
             Toast.makeText(this, "Saved, PDF failed", Toast.LENGTH_LONG).show()
