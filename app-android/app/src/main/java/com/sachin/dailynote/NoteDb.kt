@@ -18,7 +18,7 @@ class NoteDb(ctx: Context) : SQLiteOpenHelper(ctx, "notes.db", null, 2) {
             "CREATE TABLE entries(" +
                 "id INTEGER PRIMARY KEY AUTOINCREMENT," +
                 "date TEXT UNIQUE, lang TEXT, main TEXT, idea TEXT," +
-                "joke TEXT, extra TEXT, template INTEGER, created INTEGER)"
+                "joke TEXT, extra TEXT, template INTEGER, created INTEGER, photo TEXT DEFAULT '')"
         )
     }
 

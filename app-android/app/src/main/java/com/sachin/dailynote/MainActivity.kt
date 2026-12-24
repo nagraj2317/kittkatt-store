@@ -41,6 +41,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var tvDate: TextView
     private lateinit var tvPickDate: TextView
     private lateinit var tvPanchang: TextView
+    private lateinit var tvTemplate: TextView
     private var selectedDate: String = ""
     private var photoPath: String = ""
     private lateinit var tvStep: TextView
@@ -69,6 +70,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tvDate = findViewById(R.id.tvDate)
         tvPickDate = findViewById(R.id.tvPickDate)
         tvPanchang = findViewById(R.id.tvPanchang)
+        tvTemplate = findViewById(R.id.tvTemplate)
+        tvTemplate.setOnClickListener { startActivity(Intent(this, TemplatePreviewActivity::class.java)) }
         tvStep = findViewById(R.id.tvStep)
         etAnswer = findViewById(R.id.etAnswer)
         tvSummary = findViewById(R.id.tvSummary)
@@ -151,12 +154,18 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         askUseOldFolder()
     }
 
+    private fun showTemplateName() {
+        val i = prefs.template.coerceIn(0, Presets.list.size - 1)
+        tvTemplate.text = "Template: " + Presets.list[i].name
+    }
+
     private fun todayStr(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
     private fun showDateChip() {
         if (selectedDate.isBlank()) {
             tvPickDate.text = "  વગર તારીખ  "
             tvPanchang.text = ""
+            showTemplateName()
             return
         }
         val f = try {
@@ -167,6 +176,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tvPickDate.text = "  " + f + "  "
         val sp = Festivals.nameOrPadvo(selectedDate)
         tvPanchang.text = Panchang.line(selectedDate) + (if (sp != null) "\nખાસ દિવસ: $sp" else "")
+        showTemplateName()
     }
 
     private fun pickDate() {
@@ -261,7 +271,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val date = if (selectedDate.isNotBlank()) selectedDate
                    else "nodate-" + System.currentTimeMillis()
         val e = Entry(0, date, prefs.lang, answers[0], answers[1], answers[2], answers[3], prefs.template, photoPath)
-        db.save(e)
+        try {
+            db.save(e)
+        } catch (ex: Exception) {
+            Toast.makeText(this, "Could not save: " + ex.message, Toast.LENGTH_LONG).show()
+            return
+        }
         val saved = db.byDate(date) ?: e
         try {
             PdfMaker.make(this, saved)
@@ -353,6 +368,11 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             val tag = T.locale(prefs.lang)
             tts?.language = Locale(tag.substringBefore("-"), tag.substringAfter("-"))
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::tvTemplate.isInitialized) showTemplateName()
     }
 
     override fun onDestroy() {

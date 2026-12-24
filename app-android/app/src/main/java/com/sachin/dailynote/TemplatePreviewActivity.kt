@@ -17,6 +17,7 @@ class TemplatePreviewActivity : AppCompatActivity() {
 
     private lateinit var prefs: Prefs
     private val images = ArrayList<ImageView>()
+    private var selectedCard: LinearLayout? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,8 +33,9 @@ class TemplatePreviewActivity : AppCompatActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).also { it.bottomMargin = (16 * density).toInt() }
-            card.setBackgroundResource(R.drawable.bg_card)
+            card.setBackgroundResource(if (prefs.template == i) R.drawable.bg_card_sel else R.drawable.bg_card)
             card.setPadding(12, 12, 12, 12)
+            if (prefs.template == i) selectedCard = card
 
             val title = TextView(this)
             title.text = "${i + 1}. ${Presets.list[i].name}"
@@ -51,12 +53,13 @@ class TemplatePreviewActivity : AppCompatActivity() {
             images.add(img)
 
             val btn = Button(this)
-            btn.text = if (prefs.template == i) "Selected" else "Use this"
+            btn.text = if (prefs.template == i) "✓ Selected" else "Use this"
             btn.setBackgroundResource(R.drawable.bg_btn_primary)
             btn.setTextColor(Color.WHITE)
             val idx = i
             btn.setOnClickListener {
                 prefs.template = idx
+                android.widget.Toast.makeText(this, Presets.list[idx].name + " selected", android.widget.Toast.LENGTH_SHORT).show()
                 recreate()
             }
             card.addView(btn)
@@ -64,11 +67,19 @@ class TemplatePreviewActivity : AppCompatActivity() {
             box.addView(card)
         }
 
+        box.post {
+            selectedCard?.let { c ->
+                val sv = box.parent as? android.view.View
+                if (sv != null) sv.requestChildFocus(c, c)
+            }
+        }
+
         Thread {
             for (i in Presets.list.indices) {
                 val bmp = render(i, prefs.lang)
-                if (bmp != null) {
-                    runOnUiThread { images[i].setImageBitmap(bmp) }
+                runOnUiThread {
+                    if (bmp != null) images[i].setImageBitmap(bmp)
+                    else images[i].contentDescription = "preview failed"
                 }
             }
         }.start()

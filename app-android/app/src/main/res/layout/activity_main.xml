@@ -35,6 +35,20 @@
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/tvTemplate"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_btn_ghost"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
+            android:text="Template"
+            android:textColor="@color/ink"
+            android:textSize="12sp" />
+
+        <TextView
             android:id="@+id/tvPanchang"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
