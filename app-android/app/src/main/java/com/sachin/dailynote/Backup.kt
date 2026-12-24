@@ -19,11 +19,43 @@ object Backup {
         } catch (e: Exception) { null }
     }
 
-    fun hasBackup(ctx: Context): Boolean = folder(ctx)?.findFile(FILE)?.exists() == true
+    fun findBackup(ctx: Context): DocumentFile? {
+        val root = folder(ctx) ?: return null
+        return findIn(ctx, root, 2)
+    }
+
+    private fun findIn(ctx: Context, dir: DocumentFile, depth: Int): DocumentFile? {
+        val kids = try { dir.listFiles() } catch (e: Exception) { return null }
+        for (f in kids) {
+            if (f.isFile) {
+                val n = f.name ?: ""
+                if (n.startsWith("daily_note_backup") || n.endsWith(".json")) {
+                    if (looksLikeBackup(ctx, f)) return f
+                }
+            }
+        }
+        if (depth > 0) {
+            for (f in kids) {
+                if (f.isDirectory) {
+                    val r = findIn(ctx, f, depth - 1)
+                    if (r != null) return r
+                }
+            }
+        }
+        return null
+    }
+
+    private fun looksLikeBackup(ctx: Context, f: DocumentFile): Boolean = try {
+        val t = ctx.contentResolver.openInputStream(f.uri)?.bufferedReader()?.use { it.readText() } ?: ""
+        t.trim().startsWith("[")
+    } catch (e: Exception) { false }
+
+    fun hasBackup(ctx: Context): Boolean = findBackup(ctx) != null
 
     fun export(ctx: Context) {
         val dir = folder(ctx) ?: return
         val db = NoteDb(ctx)
+        if (db.count() == 0) return
         val arr = JSONArray()
         for (e in db.search("")) {
             val o = JSONObject()
@@ -41,8 +73,7 @@ object Backup {
 
     /** returns how many entries were added */
     fun import(ctx: Context): Int {
-        val dir = folder(ctx) ?: return 0
-        val f = dir.findFile(FILE) ?: return 0
+        val f = findBackup(ctx) ?: return 0
         val text = ctx.contentResolver.openInputStream(f.uri)?.bufferedReader()?.use { it.readText() } ?: return 0
         val db = NoteDb(ctx)
         var added = 0

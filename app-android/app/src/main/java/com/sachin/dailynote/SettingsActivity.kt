@@ -65,7 +65,7 @@ class SettingsActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnFolder).setOnClickListener {
             val i = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
             }
             startActivityForResult(i, 31)
         }
@@ -101,8 +101,20 @@ class SettingsActivity : AppCompatActivity() {
         if (requestCode == 31 && resultCode == RESULT_OK) {
             val uri = data?.data ?: return
             Backup.takePermission(this, uri)
-            Backup.export(this)
-            Toast.makeText(this, "Folder saved. Your notes will be copied there.", Toast.LENGTH_LONG).show()
+            if (NoteDb(this).count() == 0 && Backup.hasBackup(this)) {
+                androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Old notes found")
+                    .setMessage("This folder has an older backup. Bring those notes into the app?")
+                    .setPositiveButton("Yes, restore") { _, _ ->
+                        val n = Backup.import(this)
+                        Toast.makeText(this, "$n notes restored", Toast.LENGTH_LONG).show()
+                    }
+                    .setNegativeButton("No", null)
+                    .show()
+            } else {
+                Backup.export(this)
+                Toast.makeText(this, "Folder saved. Your notes will be copied there.", Toast.LENGTH_LONG).show()
+            }
         }
     }
 }

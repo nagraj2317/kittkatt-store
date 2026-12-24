@@ -224,7 +224,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             .setMessage("If you saved notes before, pick the Daily Note folder once and they will come back.")
             .setPositiveButton("Pick folder") { _, _ ->
                 val i = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
                 }
                 startActivityForResult(i, 51)
             }
@@ -374,7 +374,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 Backup.takePermission(this, uri)
                 if (Backup.hasBackup(this)) {
                     val n = Backup.import(this)
-                    Toast.makeText(this, "$n notes restored", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, if (n > 0) "$n notes restored" else "No notes inside that backup", Toast.LENGTH_LONG).show()
                     render()
                 } else {
                     Toast.makeText(this, "No backup found in that folder", Toast.LENGTH_LONG).show()
