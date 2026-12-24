@@ -83,6 +83,6 @@ object Panchang {
         val en = weekdayEn(date)
         val t = tithi(date)
         val g = gujaratiDate(date)
-        return "$gu ($en)  ·  $t  ·  $g"
+        return "વાર: $gu ($en)\nતિથિ: $t\nગુજરાતી માસ: $g"
     }
 }

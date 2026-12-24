@@ -75,6 +75,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         btnSkip = findViewById(R.id.btnSkip)
 
         editDate = intent.getStringExtra("edit_date")
+        val pick = intent.getStringExtra("pick_date")
         if (editDate != null) {
             db.byDate(editDate!!)?.let { e ->
                 answers[0] = e.main; answers[1] = e.idea
@@ -84,9 +85,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         tvDate.text = SimpleDateFormat("d MMMM", Locale.ENGLISH).format(Date())
 
-        selectedDate = editDate ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        selectedDate = editDate ?: pick ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         showDateChip()
         tvPickDate.setOnClickListener { pickDate() }
+        findViewById<TextView>(R.id.btnCalendar).setOnClickListener {
+            startActivity(Intent(this, CalendarActivity::class.java))
+        }
 
         tts = TextToSpeech(this, this)
 
