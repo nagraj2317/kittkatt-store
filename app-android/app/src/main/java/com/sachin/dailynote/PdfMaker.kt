@@ -29,6 +29,8 @@ object PdfMaker {
     )
 
     fun make(ctx: Context, e: Entry): File {
+        Panchang.load(ctx)
+        Festivals.load(ctx)
         val doc = PdfDocument()
         val page = doc.startPage(PdfDocument.PageInfo.Builder(W, H, 1).create())
         val inks = Prefs(ctx).ink.split(",").filter { it.isNotBlank() }

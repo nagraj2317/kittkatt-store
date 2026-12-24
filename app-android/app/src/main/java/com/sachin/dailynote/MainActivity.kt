@@ -57,6 +57,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         prefs = Prefs(this)
         db = NoteDb(this)
+        Panchang.load(this)
+        Festivals.load(this)
 
         if (!prefs.onboarded) {
             startActivity(Intent(this, OnboardingActivity::class.java))
@@ -163,7 +165,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             outF.format(inF.parse(selectedDate) ?: Date())
         } catch (e: Exception) { selectedDate }
         tvPickDate.text = "  " + f + "  "
-        tvPanchang.text = Panchang.line(selectedDate)
+        val sp = Festivals.nameOrPadvo(selectedDate)
+        tvPanchang.text = Panchang.line(selectedDate) + (if (sp != null) "\nખાસ દિવસ: $sp" else "")
     }
 
     private fun pickDate() {

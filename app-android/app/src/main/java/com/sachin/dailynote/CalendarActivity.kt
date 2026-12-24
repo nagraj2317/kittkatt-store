@@ -30,6 +30,8 @@ class CalendarActivity : AppCompatActivity() {
         setContentView(R.layout.activity_calendar)
         db = NoteDb(this)
         prefs = Prefs(this)
+        Panchang.load(this)
+        Festivals.load(this)
         grid = findViewById(R.id.calGrid)
         monthLabel = findViewById(R.id.calMonth)
 

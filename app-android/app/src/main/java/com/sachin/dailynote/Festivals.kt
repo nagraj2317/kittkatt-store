@@ -1,8 +1,9 @@
 package com.sachin.dailynote
 
+import android.content.Context
+
 object Festivals {
 
-    // fixed every year: "MM-DD"
     private val fixed = mapOf(
         "01-01" to "નવું વર્ષ",
         "01-14" to "ઉત્તરાયણ",
@@ -12,21 +13,35 @@ object Festivals {
         "12-25" to "નાતાલ"
     )
 
-    // dates that move every year (approximate; edit if a pandit says otherwise)
-    private val moving = mapOf(
-        "2026-03-03" to "હોળી",
-        "2026-09-04" to "જન્માષ્ટમી",
-        "2026-11-08" to "દિવાળી",
-        "2026-11-09" to "બેસતું વર્ષ",
-        "2027-03-22" to "હોળી",
-        "2027-10-29" to "દિવાળી",
-        "2027-10-30" to "બેસતું વર્ષ"
-    )
+    private val table = HashMap<String, String>()
 
-    fun nameOrPadvo(date: String): String? = name(date) ?: Panchang.padvo(date)
+    fun load(ctx: Context) {
+        if (table.isNotEmpty()) return
+        try {
+            ctx.resources.openRawResource(R.raw.festivals).bufferedReader().useLines { lines ->
+                lines.forEach { ln ->
+                    val p = ln.split("=", limit = 2)
+                    if (p.size == 2 && p[0].isNotBlank()) table[p[0].trim()] = p[1].trim()
+                }
+            }
+        } catch (e: Exception) { }
+    }
 
     fun name(date: String): String? {
-        moving[date]?.let { return it }
+        table[date]?.let { return it }
         return fixed[date.substring(5)]
+    }
+
+    /** festivals, plus the tithi days people mark: teras, chaudas, purnima, amavas */
+    fun nameOrPadvo(date: String): String? {
+        name(date)?.let { return it }
+        val i = Panchang.tithiIndex(date) ?: return null
+        return when (i) {
+            12, 27 -> "તેરસ"
+            13, 28 -> "ચૌદસ"
+            14 -> "પૂનમ"
+            29 -> "અમાસ"
+            else -> null
+        }
     }
 }
