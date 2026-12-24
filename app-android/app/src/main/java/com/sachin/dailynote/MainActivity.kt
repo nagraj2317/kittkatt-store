@@ -281,7 +281,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         try {
             PdfMaker.make(this, saved)
             try { Backup.export(this) } catch (e: Exception) { }
+            try { MonthPdf.export(this, date) } catch (e: Exception) { }
             Toast.makeText(this, T.s(prefs.lang, "saved"), Toast.LENGTH_LONG).show()
+            startActivity(Intent(this, PdfViewerActivity::class.java).putExtra("date", date))
         } catch (ex: Exception) {
             Toast.makeText(this, "Saved, PDF failed", Toast.LENGTH_LONG).show()
         }

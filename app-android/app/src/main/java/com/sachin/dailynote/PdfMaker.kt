@@ -29,17 +29,39 @@ object PdfMaker {
     )
 
     fun make(ctx: Context, e: Entry): File {
+        val e2 = e.copy(template = Prefs(ctx).template)
         Panchang.load(ctx)
         Festivals.load(ctx)
         val doc = PdfDocument()
         val page = doc.startPage(PdfDocument.PageInfo.Builder(W, H, 1).create())
         val inks = Prefs(ctx).ink.split(",").filter { it.isNotBlank() }
             .map { runCatching { Color.parseColor(it) }.getOrDefault(Color.BLACK) }
-        draw(page.canvas, e, if (inks.isEmpty()) listOf(Color.BLACK) else inks, ctx)
+        draw(page.canvas, e2, if (inks.isEmpty()) listOf(Color.BLACK) else inks, ctx)
         doc.finishPage(page)
         val dir = File(ctx.getExternalFilesDir(null), "notes")
         if (!dir.exists()) dir.mkdirs()
-        val f = File(dir, "DailyNote_${e.date}_${e.template}.pdf")
+        val f = File(dir, "DailyNote_${e.date}_${e2.template}.pdf")
+        f.outputStream().use { doc.writeTo(it) }
+        doc.close()
+        return f
+    }
+
+    fun buildMonth(ctx: Context, monthKey: String): File? {
+        Panchang.load(ctx)
+        Festivals.load(ctx)
+        val db = NoteDb(ctx)
+        val entries = db.search("").filter { it.date.startsWith(monthKey) }.sortedBy { it.date }
+        if (entries.isEmpty()) return null
+        val tpl = Prefs(ctx).template
+        val inks = Prefs(ctx).ink.split(",").filter { it.isNotBlank() }
+            .map { runCatching { Color.parseColor(it) }.getOrDefault(Color.BLACK) }
+        val doc = PdfDocument()
+        entries.forEachIndexed { i, e ->
+            val page = doc.startPage(PdfDocument.PageInfo.Builder(W, H, i + 1).create())
+            draw(page.canvas, e.copy(template = tpl), if (inks.isEmpty()) listOf(Color.BLACK) else inks, ctx)
+            doc.finishPage(page)
+        }
+        val f = File(ctx.cacheDir, "DailyNote_$monthKey.pdf")
         f.outputStream().use { doc.writeTo(it) }
         doc.close()
         return f
@@ -144,6 +166,8 @@ object PdfMaker {
 
         c.drawText(Panchang.line(e.date), M, top - 8f, paint(8.5f, accent, pr.font))
         var y = top + 6f
+        val onLines = pr.decor == "lines"
+        if (onLines) y = 110f + 22f * Math.ceil(((y - 110f) / 22f).toDouble()).toFloat()
         val hand = pr.font == "hand"
         val head = paint(10f, accent, pr.font, true)
         val body = paint(if (hand) 14f else 12.5f, ink, pr.font)
@@ -193,7 +217,8 @@ object PdfMaker {
                     } else {
                         if (isBullet) c.drawText("•", M + 2f, y, pp)
                         c.drawText(piece, indent, y, pp)
-                        y += if (isH) 20f else 16f
+                        if (onLines) y = 110f + 22f * (Math.floor(((y - 110f) / 22f).toDouble()) + 1).toFloat()
+                        else y += if (isH) 20f else 16f
                     }
                 }
                 if (isH) y += 4f

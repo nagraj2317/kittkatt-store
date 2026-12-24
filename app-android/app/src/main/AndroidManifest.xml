@@ -40,6 +40,7 @@
         <activity android:name=".TemplatePreviewActivity" android:exported="false" />
         <activity android:name=".CustomFontActivity" android:exported="false" />
         <activity android:name=".CalendarActivity" android:exported="false" />
+        <activity android:name=".PdfViewerActivity" android:exported="false" />
         <activity
             android:name=".ReminderActivity"
             android:exported="false"

@@ -2,4 +2,5 @@
 <paths>
     <external-files-path name="notes" path="notes/" />
     <external-files-path name="sheets" path="sheets/" />
+    <cache-path name="cache" path="." />
 </paths>
