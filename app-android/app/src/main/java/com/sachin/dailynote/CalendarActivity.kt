@@ -66,7 +66,7 @@ class CalendarActivity : AppCompatActivity() {
             d.set(Calendar.DAY_OF_MONTH, day)
             val dateStr = dateFmt.format(d.time)
             val entry = db.byDate(dateStr)
-            val fest = Festivals.name(dateStr)
+            val fest = Festivals.nameOrPadvo(dateStr)
 
             val cell = LinearLayout(this)
             cell.orientation = LinearLayout.VERTICAL

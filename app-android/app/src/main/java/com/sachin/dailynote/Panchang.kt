@@ -40,17 +40,44 @@ object Panchang {
         return weekEn[c.get(Calendar.DAY_OF_WEEK) - 1]
     }
 
-    /** mean-synodic approximation; can be a day off near a boundary */
+    /** tithi from the moon-sun longitude difference, low precision Meeus terms */
     fun tithi(date: String): String {
         val d = parse(date) ?: return ""
-        val jd = (d.time / 86400000.0) + 2440587.5
-        val age = ((jd - 2451550.1) % 29.530588853 + 29.530588853) % 29.530588853
-        val idx = ((age / 29.530588853) * 30).toInt().coerceIn(0, 29) + 1
+        val jd = (d.time / 86400000.0) + 2440587.5 + 0.25   // noon UTC-ish
+        val t = (jd - 2451545.0) / 36525.0
+        val rad = Math.PI / 180.0
+
+        val mMoon = 134.9633964 + 477198.8675055 * t
+        val dElong = 297.8501921 + 445267.1114034 * t
+        val mSun = 357.52911 + 35999.05029 * t
+        val fLat = 93.272095 + 483202.0175233 * t
+
+        val moonLon = 218.3164477 + 481267.88123421 * t +
+            6.289 * Math.sin(mMoon * rad) +
+            1.274 * Math.sin((2 * dElong - mMoon) * rad) +
+            0.658 * Math.sin(2 * dElong * rad) +
+            0.214 * Math.sin(2 * mMoon * rad) -
+            0.186 * Math.sin(mSun * rad) -
+            0.114 * Math.sin(2 * fLat * rad)
+
+        val sunLon = 280.46646 + 36000.76983 * t +
+            1.915 * Math.sin(mSun * rad) +
+            0.020 * Math.sin(2 * mSun * rad)
+
+        var diff = (moonLon - sunLon) % 360.0
+        if (diff < 0) diff += 360.0
+        val idx = (diff / 12.0).toInt() + 1
         val paksha = if (idx <= 15) "સુદ" else "વદ"
         val n = if (idx <= 15) idx else idx - 15
         return if (n == 15) {
             if (idx <= 15) "પૂનમ" else "અમાસ"
         } else "$paksha ${tithiGu[n - 1]}"
+    }
+
+    /** first day of a Gujarati month, shown as "કારતક પડવો" */
+    fun padvo(date: String): String? {
+        val g = gujaratiDate(date)
+        return if (g.contains(" 1,")) g.substringBefore(" 1,") + " પડવો" else null
     }
 
     fun gujaratiDate(date: String): String {

@@ -42,6 +42,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var tvPickDate: TextView
     private lateinit var tvPanchang: TextView
     private var selectedDate: String = ""
+    private var photoPath: String = ""
     private lateinit var tvStep: TextView
     private lateinit var etAnswer: EditText
     private lateinit var tvSummary: TextView
@@ -88,6 +89,15 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         selectedDate = editDate ?: pick ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         showDateChip()
         tvPickDate.setOnClickListener { pickDate() }
+        findViewById<TextView>(R.id.btnPhoto).setOnClickListener {
+            val i = Intent(Intent.ACTION_GET_CONTENT)
+            i.type = "image/*"
+            startActivityForResult(i, 41)
+        }
+        findViewById<TextView>(R.id.btnNoDate).setOnClickListener {
+            selectedDate = if (selectedDate.isBlank()) todayStr() else ""
+            showDateChip()
+        }
         findViewById<TextView>(R.id.btnCalendar).setOnClickListener {
             startActivity(Intent(this, CalendarActivity::class.java))
         }
@@ -103,8 +113,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         voice = VoiceInput(this).apply {
             onPartial = { t -> etAnswer.setText(t); etAnswer.setSelection(etAnswer.text.length) }
             onFinal = { t ->
-                val cur = etAnswer.text.toString().trim()
-                etAnswer.setText(if (cur.isEmpty()) t else cur)
+                val fixed = VoiceCommands.apply(t)
+                val cur = etAnswer.text.toString().trimEnd()
+                etAnswer.setText(if (cur.isEmpty()) fixed else cur + "\n" + fixed)
             }
             onLevel = { lv -> bars.forEachIndexed { i, v ->
                 val h = (6 + lv * 22 * (0.5f + 0.5f * ((i * 37) % 10) / 10f)).toInt()
@@ -138,7 +149,14 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         askUseOldFolder()
     }
 
+    private fun todayStr(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
     private fun showDateChip() {
+        if (selectedDate.isBlank()) {
+            tvPickDate.text = "  વગર તારીખ  "
+            tvPanchang.text = ""
+            return
+        }
         val f = try {
             val inF = SimpleDateFormat("yyyy-MM-dd", Locale.US)
             val outF = SimpleDateFormat("EEE, d MMM", Locale.ENGLISH)
@@ -238,8 +256,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun saveEntry() {
         val date = if (selectedDate.isNotBlank()) selectedDate
-                   else SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        val e = Entry(0, date, prefs.lang, answers[0], answers[1], answers[2], answers[3], prefs.template)
+                   else "nodate-" + System.currentTimeMillis()
+        val e = Entry(0, date, prefs.lang, answers[0], answers[1], answers[2], answers[3], prefs.template, photoPath)
         db.save(e)
         val saved = db.byDate(date) ?: e
         try {
@@ -250,6 +268,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             Toast.makeText(this, "Saved, PDF failed", Toast.LENGTH_LONG).show()
         }
         editDate = null
+        photoPath = ""
         selectedDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         showDateChip()
         step = 0
@@ -301,6 +320,23 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 41 && resultCode == RESULT_OK) {
+            val uri = data?.data
+            if (uri != null) {
+                try {
+                    val dir = java.io.File(filesDir, "photos")
+                    if (!dir.exists()) dir.mkdirs()
+                    val f = java.io.File(dir, "photo_" + System.currentTimeMillis() + ".jpg")
+                    contentResolver.openInputStream(uri)?.use { inp ->
+                        f.outputStream().use { out -> inp.copyTo(out) }
+                    }
+                    photoPath = f.absolutePath
+                    Toast.makeText(this, "Photo added", Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) {
+                    Toast.makeText(this, "Photo failed", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
         if (requestCode == 11 && resultCode == RESULT_OK) {
             val said = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() ?: ""
             val cur = etAnswer.text.toString()

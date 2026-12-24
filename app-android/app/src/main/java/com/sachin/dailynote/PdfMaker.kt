@@ -24,7 +24,8 @@ object PdfMaker {
         "એક નાનું કાર્ડ જે 3 સેમી જેવું લાગે, આખી સ્ક્રીન નહીં.",
         "ભાઈએ કહ્યું કે ટેમ્પલેટ પહેલા આખું જોવું જોઈએ.",
         "કાલે પ્રિન્ટ કરીને ચેક કરવું છે.",
-        template
+        template,
+        ""
     )
 
     fun make(ctx: Context, e: Entry): File {
@@ -197,6 +198,19 @@ object PdfMaker {
             }
             y += 10f
             continue
+        }
+        if (e.photo.isNotBlank()) {
+            try {
+                val bmp = android.graphics.BitmapFactory.decodeFile(e.photo)
+                if (bmp != null) {
+                    val maxW = W - 2 * M
+                    val maxH = 110f
+                    val sc = minOf(maxW / bmp.width, maxH / bmp.height)
+                    val dw = bmp.width * sc
+                    val dh = bmp.height * sc
+                    c.drawBitmap(bmp, null, RectF((W - dw) / 2f, H - 140f, (W + dw) / 2f, H - 140f + dh), null)
+                }
+            } catch (ex: Exception) { }
         }
         c.drawText("Daily Note", M, H - 20f, paint(8f, accent, pr.font))
     }

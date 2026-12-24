@@ -8,10 +8,10 @@ import android.database.sqlite.SQLiteOpenHelper
 data class Entry(
     val id: Long, val date: String, val lang: String,
     val main: String, val idea: String, val joke: String,
-    val extra: String, val template: Int
+    val extra: String, val template: Int, val photo: String = ""
 )
 
-class NoteDb(ctx: Context) : SQLiteOpenHelper(ctx, "notes.db", null, 1) {
+class NoteDb(ctx: Context) : SQLiteOpenHelper(ctx, "notes.db", null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -22,13 +22,18 @@ class NoteDb(ctx: Context) : SQLiteOpenHelper(ctx, "notes.db", null, 1) {
         )
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) {}
+    override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) {
+        if (old < 2) {
+            try { db.execSQL("ALTER TABLE entries ADD COLUMN photo TEXT DEFAULT ''") } catch (e: Exception) {}
+        }
+    }
 
     fun save(e: Entry): Long {
         val v = ContentValues().apply {
             put("date", e.date); put("lang", e.lang); put("main", e.main)
             put("idea", e.idea); put("joke", e.joke); put("extra", e.extra)
             put("template", e.template); put("created", System.currentTimeMillis())
+            put("photo", e.photo)
         }
         return writableDatabase.insertWithOnConflict("entries", null, v, SQLiteDatabase.CONFLICT_REPLACE)
     }
@@ -69,6 +74,7 @@ class NoteDb(ctx: Context) : SQLiteOpenHelper(ctx, "notes.db", null, 1) {
         c.getString(c.getColumnIndexOrThrow("idea")) ?: "",
         c.getString(c.getColumnIndexOrThrow("joke")) ?: "",
         c.getString(c.getColumnIndexOrThrow("extra")) ?: "",
-        c.getInt(c.getColumnIndexOrThrow("template"))
+        c.getInt(c.getColumnIndexOrThrow("template")),
+        try { c.getString(c.getColumnIndexOrThrow("photo")) ?: "" } catch (e: Exception) { "" }
     )
 }

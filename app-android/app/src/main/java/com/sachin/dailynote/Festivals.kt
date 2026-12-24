@@ -23,6 +23,8 @@ object Festivals {
         "2027-10-30" to "બેસતું વર્ષ"
     )
 
+    fun nameOrPadvo(date: String): String? = name(date) ?: Panchang.padvo(date)
+
     fun name(date: String): String? {
         moving[date]?.let { return it }
         return fixed[date.substring(5)]

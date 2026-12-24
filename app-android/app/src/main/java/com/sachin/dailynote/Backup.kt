@@ -30,7 +30,7 @@ object Backup {
             o.put("date", e.date); o.put("lang", e.lang)
             o.put("main", e.main); o.put("idea", e.idea)
             o.put("joke", e.joke); o.put("extra", e.extra)
-            o.put("template", e.template)
+            o.put("template", e.template); o.put("photo", e.photo)
             arr.put(o)
         }
         val existing = dir.findFile(FILE)
@@ -58,7 +58,8 @@ object Backup {
                         0, date, o.optString("lang", "gu"),
                         o.optString("main"), o.optString("idea"),
                         o.optString("joke"), o.optString("extra"),
-                        o.optInt("template", 0)
+                        o.optInt("template", 0),
+                        o.optString("photo", "")
                     )
                 )
                 added++
