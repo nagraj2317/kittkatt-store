@@ -11,13 +11,26 @@ android {
         applicationId = "com.sachin.dailynote"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 17
+        versionName = "17"
+    }
+
+    signingConfigs {
+        create("fixed") {
+            storeFile = file("../keystore/dailynote.p12")
+            storePassword = "dailynote"
+            keyAlias = "dailynote"
+            keyPassword = "dailynote"
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("fixed")
+        }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("fixed")
         }
     }
 

@@ -159,6 +159,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         buildDots()
         render()
         askUseOldFolder()
+        askFindOldFolder()
     }
 
     private fun showTemplateName() {
@@ -212,6 +213,22 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 render()
             }
             .setNegativeButton("No", null)
+            .show()
+    }
+
+    private fun askFindOldFolder() {
+        if (prefs.folderUri.isNotBlank()) return
+        if (db.count() > 0) return
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Old notes?")
+            .setMessage("If you saved notes before, pick the Daily Note folder once and they will come back.")
+            .setPositiveButton("Pick folder") { _, _ ->
+                val i = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                }
+                startActivityForResult(i, 51)
+            }
+            .setNegativeButton("Not now", null)
             .show()
     }
 
@@ -351,6 +368,19 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 51 && resultCode == RESULT_OK) {
+            val uri = data?.data
+            if (uri != null) {
+                Backup.takePermission(this, uri)
+                if (Backup.hasBackup(this)) {
+                    val n = Backup.import(this)
+                    Toast.makeText(this, "$n notes restored", Toast.LENGTH_LONG).show()
+                    render()
+                } else {
+                    Toast.makeText(this, "No backup found in that folder", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
         if (requestCode == 41 && resultCode == RESULT_OK) {
             val uri = data?.data
             if (uri != null) {
