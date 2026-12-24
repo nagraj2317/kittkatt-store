@@ -39,7 +39,11 @@ class ArchiveActivity : AppCompatActivity() {
 
         list.setOnItemClickListener { _, _, pos, _ ->
             val e = items[pos]
-            startActivity(Intent(this, PdfViewerActivity::class.java).putExtra("date", e.date))
+            if (e.date.startsWith("nodate-")) {
+                startActivity(Intent(this, MainActivity::class.java).putExtra("edit_date", e.date))
+            } else {
+                startActivity(Intent(this, PdfViewerActivity::class.java).putExtra("date", e.date))
+            }
         }
 
         list.setOnItemLongClickListener { _, _, pos, _ ->

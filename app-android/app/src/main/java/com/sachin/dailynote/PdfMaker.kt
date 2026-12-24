@@ -28,8 +28,11 @@ object PdfMaker {
         ""
     )
 
-    fun make(ctx: Context, e: Entry): File {
-        val e2 = e.copy(template = Prefs(ctx).template)
+    fun make(ctx: Context, e: Entry): File = makeWith(ctx, e.copy(template = Prefs(ctx).template))
+
+    fun makePreview(ctx: Context, e: Entry): File = makeWith(ctx, e)
+
+    private fun makeWith(ctx: Context, e2: Entry): File {
         Panchang.load(ctx)
         Festivals.load(ctx)
         val doc = PdfDocument()
@@ -96,8 +99,9 @@ object PdfMaker {
 
     private fun pretty(date: String): String = try {
         val inF = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        SimpleDateFormat("d MMMM yyyy", Locale.ENGLISH).format(inF.parse(date) ?: Date())
-    } catch (ex: Exception) { date }
+        val d = inF.parse(date)
+        if (d == null) "તારીખ વગર" else SimpleDateFormat("d MMMM yyyy", Locale.ENGLISH).format(d)
+    } catch (ex: Exception) { "તારીખ વગર" }
 
     private fun sections(e: Entry): List<Pair<String, String>> {
         val l = ArrayList<Pair<String, String>>()
@@ -164,7 +168,12 @@ object PdfMaker {
             }
         }
 
-        c.drawText(Panchang.line(e.date), M, top - 8f, paint(8.5f, accent, pr.font))
+        run {
+            val pl = Panchang.line(e.date).split("\n").filter { it.isNotBlank() }
+            var py = top - 8f - (pl.size - 1) * 10f
+            val pp = paint(8.5f, accent, pr.font)
+            for (one in pl) { c.drawText(one, M, py, pp); py += 10f }
+        }
         var y = top + 6f
         val onLines = pr.decor == "lines"
         if (onLines) y = 110f + 22f * Math.ceil(((y - 110f) / 22f).toDouble()).toFloat()

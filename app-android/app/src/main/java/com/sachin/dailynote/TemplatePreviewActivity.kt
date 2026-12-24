@@ -81,7 +81,7 @@ class TemplatePreviewActivity : AppCompatActivity() {
     private fun render(template: Int, lang: String): Bitmap? {
         return try {
             val e = PdfMaker.demo(template).copy(lang = lang)
-            val f: File = PdfMaker.make(this, e)
+            val f: File = PdfMaker.makePreview(this, e)
             val pfd = ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY)
             val r = PdfRenderer(pfd)
             val page = r.openPage(0)

@@ -44,6 +44,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var tvTemplate: TextView
     private var selectedDate: String = ""
     private var photoPath: String = ""
+    private var voiceBase: String = ""
     private lateinit var tvStep: TextView
     private lateinit var etAnswer: EditText
     private lateinit var tvSummary: TextView
@@ -86,6 +87,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             db.byDate(editDate!!)?.let { e ->
                 answers[0] = e.main; answers[1] = e.idea
                 answers[2] = e.joke; answers[3] = e.extra
+                photoPath = e.photo
             }
         }
 
@@ -116,11 +118,16 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             findViewById(R.id.bar4), findViewById(R.id.bar5)
         )
         voice = VoiceInput(this).apply {
-            onPartial = { t -> etAnswer.setText(t); etAnswer.setSelection(etAnswer.text.length) }
+            onPartial = { t ->
+                val sep = if (voiceBase.isBlank()) "" else "\n"
+                etAnswer.setText(voiceBase + sep + t)
+                etAnswer.setSelection(etAnswer.text.length)
+            }
             onFinal = { t ->
                 val fixed = VoiceCommands.apply(t)
-                val cur = etAnswer.text.toString().trimEnd()
-                etAnswer.setText(if (cur.isEmpty()) fixed else cur + "\n" + fixed)
+                val sep = if (voiceBase.isBlank()) "" else "\n"
+                etAnswer.setText(voiceBase + sep + fixed)
+                etAnswer.setSelection(etAnswer.text.length)
             }
             onLevel = { lv -> bars.forEachIndexed { i, v ->
                 val h = (6 + lv * 22 * (0.5f + 0.5f * ((i * 37) % 10) / 10f)).toInt()
@@ -272,6 +279,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                    else "nodate-" + System.currentTimeMillis()
         val e = Entry(0, date, prefs.lang, answers[0], answers[1], answers[2], answers[3], prefs.template, photoPath)
         try {
+            if (editDate != null && editDate != date) db.delete(editDate!!)
             db.save(e)
         } catch (ex: Exception) {
             Toast.makeText(this, "Could not save: " + ex.message, Toast.LENGTH_LONG).show()
@@ -283,7 +291,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             try { Backup.export(this) } catch (e: Exception) { }
             try { MonthPdf.export(this, date) } catch (e: Exception) { }
             Toast.makeText(this, T.s(prefs.lang, "saved"), Toast.LENGTH_LONG).show()
-            startActivity(Intent(this, PdfViewerActivity::class.java).putExtra("date", date))
+            if (!date.startsWith("nodate-")) {
+                startActivity(Intent(this, PdfViewerActivity::class.java).putExtra("date", date))
+            }
         } catch (ex: Exception) {
             Toast.makeText(this, "Saved, PDF failed", Toast.LENGTH_LONG).show()
         }
@@ -305,6 +315,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (voice.isListening) { voice.stop(); return }
         voicePanel.visibility = View.VISIBLE
         micBtn.text = "■"
+        voiceBase = etAnswer.text.toString()
         voice.start(T.locale(prefs.lang))
     }
 
@@ -357,12 +368,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 }
             }
         }
-        if (requestCode == 11 && resultCode == RESULT_OK) {
-            val said = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() ?: ""
-            val cur = etAnswer.text.toString()
-            etAnswer.setText(if (cur.isBlank()) said else "$cur $said")
-            etAnswer.setSelection(etAnswer.text.length)
-        }
     }
 
     override fun onInit(status: Int) {
@@ -378,6 +383,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     override fun onDestroy() {
+        try { voice.destroy() } catch (e: Exception) { }
         tts?.shutdown()
         super.onDestroy()
     }

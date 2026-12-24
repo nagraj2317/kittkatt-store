@@ -38,6 +38,10 @@ class NoteDb(ctx: Context) : SQLiteOpenHelper(ctx, "notes.db", null, 2) {
         return writableDatabase.insertWithOnConflict("entries", null, v, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
+    fun delete(date: String) {
+        try { writableDatabase.delete("entries", "date=?", arrayOf(date)) } catch (e: Exception) { }
+    }
+
     fun byDate(date: String): Entry? {
         readableDatabase.query("entries", null, "date=?", arrayOf(date), null, null, null).use { c ->
             if (c.moveToFirst()) return read(c)
