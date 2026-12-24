@@ -67,13 +67,6 @@ class TemplatePreviewActivity : AppCompatActivity() {
             box.addView(card)
         }
 
-        box.post {
-            selectedCard?.let { c ->
-                val sv = box.parent as? android.view.View
-                if (sv != null) sv.requestChildFocus(c, c)
-            }
-        }
-
         Thread {
             for (i in Presets.list.indices) {
                 val bmp = render(i, prefs.lang)
