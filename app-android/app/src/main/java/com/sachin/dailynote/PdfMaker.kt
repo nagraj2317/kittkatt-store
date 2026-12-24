@@ -43,7 +43,7 @@ object PdfMaker {
         doc.finishPage(page)
         val dir = File(ctx.getExternalFilesDir(null), "notes")
         if (!dir.exists()) dir.mkdirs()
-        val f = File(dir, "DailyNote_${e.date}_${e2.template}.pdf")
+        val f = File(dir, "DailyNote_${e2.date}_${e2.template}.pdf")
         f.outputStream().use { doc.writeTo(it) }
         doc.close()
         return f
